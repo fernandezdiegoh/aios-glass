@@ -56,19 +56,20 @@ export function discoverAgents(): Agent[] {
       continue;
     }
 
+    // Only real agents — they carry `tags: [agent, …]`. This excludes the
+    // reference/eval docs that live under some agent folders (no frontmatter).
+    let fm;
+    try {
+      fm = parseFrontmatter(fs.readFileSync(filePath, 'utf8'));
+    } catch {
+      continue;
+    }
+    if (!fm.tags.map((t) => t.toLowerCase()).includes('agent')) continue;
+
     const dirName = path.basename(path.dirname(rel)) || 'agents';
     const group = groupLabel(dirName === 'agents' ? 'general' : dirName);
-
-    let name = base.replace(/\.md$/, '');
-    let description = '';
-    try {
-      const fm = parseFrontmatter(fs.readFileSync(filePath, 'utf8'));
-      if (fm.name) name = fm.name;
-      if (fm.description) description = fm.description;
-    } catch {
-      // keep filename fallback
-    }
-    agents.push({ name, description, group, filePath });
+    const name = fm.name || base.replace(/\.md$/, '');
+    agents.push({ name, description: fm.description ?? '', group, filePath });
   }
 
   return agents.sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name));

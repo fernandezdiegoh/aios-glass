@@ -28,6 +28,17 @@ export const MODEL_OPTIONS: ModelOption[] = [
 
 export const MODE_OPTIONS = ['default', 'auto', 'acceptEdits', 'plan', 'bypassPermissions'];
 
+export const TERMINAL_OPTIONS = ['dedicated', 'active', 'new', 'ask'];
+
+export function currentTerminalMode(): string {
+  return vscode.workspace.getConfiguration('aiosGlass').get<string>('terminalMode', 'dedicated') || 'dedicated';
+}
+
+export async function setTerminalMode(value: string): Promise<void> {
+  await vscode.workspace.getConfiguration('aiosGlass').update('terminalMode', value, vscode.ConfigurationTarget.Global);
+  void vscode.window.showInformationMessage(`AIOS Glass: terminal mode set to ${value}.`);
+}
+
 export function currentAccount(): string {
   try {
     const json = JSON.parse(fs.readFileSync(claudeJsonPath(), 'utf8'));

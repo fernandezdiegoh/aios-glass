@@ -4,6 +4,15 @@ All notable changes to AIOS Glass are documented here. Format inspired by [Keep 
 
 ## [0.0.1] — Unreleased
 
+### Changed — Refinement pass (feedback)
+- **Header**: logo + "AIOS Glass" wordmark (was "Home"); greeting moved beside a **cog button** (top-right) that opens the Config menu — model / permission mode / terminal mode / login / logout / auth status. Config card removed from the grid.
+- **Agents**: discovery now requires `tags: [agent]`, excluding reference/eval docs that lived under agent folders (85 → 40 real agents).
+- **Capabilities → Skills + Commands**: Home now has a **Skills** card (browse → open) and a **Commands** card (run any `/aios:*` via a picker), instead of a generic MCP/plugin "Capabilities" card. (Full Skills/MCPs/Plugins tree still available in the sidebar.)
+- **Calendar**: no longer double-width — fits as a normal card; tighter rows.
+- **Status**: shows live **up-to-date / update-available** via `git ls-remote` against canonical HEAD.
+- **Spaces**: companies + collaboration shown symmetrically (collaborate works just like companies — pickers, no flags).
+- **Create new**: "＋ New custom agent / skill / plugin" (Home cards + Agents/Capabilities view titles) launches native Claude to scaffold it under `custom/`.
+
 ### Added — Phase 6: Onboarding walkthrough
 - **Get started with AIOS Glass** walkthrough (Antigravity Welcome page): 8 steps — welcome → set framework path → open Home → plan day → spawn agent → capabilities → companies/spaces → cold-start. Steps complete on the matching command. Opens automatically on first run; re-open via `AIOS: Open Getting Started`.
 

@@ -10,7 +10,10 @@ import { CapabilitiesProvider } from './capabilities/capabilitiesProvider';
 import { Capability } from './capabilities/capabilities';
 import { SpacesProvider } from './spaces/spacesProvider';
 import { companyAction, collaborateAction } from './spaces/spacesActions';
-import { launchAios } from './rituals/runner';
+import { launchAios, runRitualPicker } from './rituals/runner';
+import { skillsPicker } from './capabilities/capabilities';
+import { openConfigMenu } from './home/configMenu';
+import { createCustom, CreateKind } from './create/create';
 
 export function activate(context: vscode.ExtensionContext): void {
   const rituals = new RitualsProvider();
@@ -37,6 +40,18 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('aios.companyAction', (name?: string) => companyAction(name)),
     vscode.commands.registerCommand('aios.collaborateAction', () => collaborateAction()),
     vscode.commands.registerCommand('aios.updateFramework', () => launchAios('update')),
+
+    vscode.commands.registerCommand('aios.openConfigMenu', () => openConfigMenu()),
+    vscode.commands.registerCommand('aios.runRitualPicker', () => runRitualPicker()),
+    vscode.commands.registerCommand('aios.skillsPicker', () => skillsPicker()),
+    vscode.commands.registerCommand('aios.createCustom', async (kind?: CreateKind) => {
+      if (!kind) {
+        const pick = await vscode.window.showQuickPick(['agent', 'skill', 'plugin'], { title: 'Create a new custom…' });
+        if (!pick) return;
+        kind = pick as CreateKind;
+      }
+      await createCustom(kind);
+    }),
 
     vscode.commands.registerCommand('aios.runRitual', (cmd: AiosCommand) => runRitual(cmd)),
     vscode.commands.registerCommand('aios.spawnAgent', (agent?: Agent) => spawnAgentFlow(agent)),

@@ -1,14 +1,11 @@
 import * as vscode from 'vscode';
 import { getMonthData, openDailyNote } from './calendar';
 import { operatorName } from './vault';
-import { launchAios, launchClaude } from '../rituals/runner';
+import { launchAios } from '../rituals/runner';
 import { discoverAgents } from '../agents/agents';
-import { discoverCapabilities } from '../capabilities/capabilities';
-import { readCompanies, readFrameworkStatus } from '../spaces/spaces';
-import {
-  currentAccount, currentMode, currentModel, modelLabel,
-  MODEL_OPTIONS, MODE_OPTIONS, setGlobalModel, setMode
-} from './config';
+import { discoverSkills } from '../capabilities/capabilities';
+import { discoverCommands } from '../aios/commands';
+import { readCompanies, readCollabSpaces, readFrameworkStatus, checkForUpdates } from '../spaces/spaces';
 
 /**
  * The AIOS Home dashboard — a branded webview panel (editor tab) that is the
@@ -30,7 +27,7 @@ export class HomePanel {
     }
     const panel = vscode.window.createWebviewPanel(
       HomePanel.viewType,
-      'AIOS Home',
+      'AIOS Glass',
       column,
       { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [extensionUri] }
     );
@@ -41,13 +38,13 @@ export class HomePanel {
   private constructor(panel: vscode.WebviewPanel) {
     this.panel = panel;
     this.panel.webview.html = this.html(this.panel.webview);
-
-    this.panel.webview.onDidReceiveMessage(
-      (msg) => this.onMessage(msg),
-      null,
-      this.disposables
-    );
+    this.panel.webview.onDidReceiveMessage((msg) => this.onMessage(msg), null, this.disposables);
     this.panel.onDidDispose(() => this.dispose(), null, this.disposables);
+  }
+
+  /** Re-read state and push it to the webview (e.g. after a config change). */
+  refresh(): void {
+    this.postState();
   }
 
   private async onMessage(msg: any): Promise<void> {
@@ -56,6 +53,8 @@ export class HomePanel {
         const now = new Date();
         this.postState();
         this.post({ type: 'month', data: getMonthData(now.getFullYear(), now.getMonth() + 1) });
+        // async: check canonical for updates and push the result when it arrives
+        void checkForUpdates().then((state) => this.post({ type: 'updateStatus', state }));
         return;
       }
       case 'navMonth':
@@ -67,40 +66,10 @@ export class HomePanel {
       case 'ritual':
         if (typeof msg.name === 'string') await launchAios(msg.name);
         return;
-      case 'spawnAgent':
-        await vscode.commands.executeCommand('aios.spawnAgent');
+      case 'cmd':
+        // forward a registered command (keeps the panel thin — glass, not engine)
+        if (typeof msg.command === 'string') await vscode.commands.executeCommand(msg.command, ...(msg.args ?? []));
         return;
-      case 'openCapabilities':
-        await vscode.commands.executeCommand('aios.capabilities.focus');
-        return;
-      case 'companyAction':
-        await vscode.commands.executeCommand('aios.companyAction');
-        return;
-      case 'collaborateAction':
-        await vscode.commands.executeCommand('aios.collaborateAction');
-        return;
-      case 'updateFramework':
-        await vscode.commands.executeCommand('aios.updateFramework');
-        return;
-      case 'auth':
-        if (['login', 'logout', 'status'].includes(msg.action)) await launchClaude(`auth ${msg.action}`);
-        return;
-      case 'pickModel': {
-        const pick = await vscode.window.showQuickPick(
-          MODEL_OPTIONS.map((m) => ({ label: m.label, value: m.value })),
-          { title: 'Default model (writes ~/.claude/settings.json)', placeHolder: 'Pick the global default model' }
-        );
-        if (pick) { await setGlobalModel(pick.value); this.postState(); }
-        return;
-      }
-      case 'pickMode': {
-        const pick = await vscode.window.showQuickPick(
-          MODE_OPTIONS.map((m) => ({ label: m || 'Claude default (no flag)', value: m })),
-          { title: 'Permission mode for launches', placeHolder: 'How Glass launches native Claude' }
-        );
-        if (pick) { await setMode(pick.value); this.postState(); }
-        return;
-      }
     }
   }
 
@@ -108,12 +77,11 @@ export class HomePanel {
     this.post({
       type: 'state',
       operator: operatorName(),
-      account: currentAccount(),
-      model: modelLabel(currentModel()),
-      mode: currentMode() || 'default',
       agents: discoverAgents().length,
-      caps: (() => { const c = discoverCapabilities(); return { skills: c.skills.length, mcps: c.mcps.length, plugins: c.plugins.length }; })(),
+      skills: discoverSkills().length,
+      commands: discoverCommands().length,
       companies: readCompanies().map((c) => ({ name: c.name, lastSync: c.lastSync })),
+      collab: readCollabSpaces().map((s) => ({ name: s.name })),
       framework: readFrameworkStatus() ?? null
     });
   }
@@ -146,6 +114,7 @@ export class HomePanel {
     --canvas:#0a0a0a; --surface-1:#111111; --surface-2:#181818; --surface-3:#1f1f1f;
     --line:#262626; --ink:#fafafa; --muted:#c4c4c4; --subtle:#707070;
     --accent:#ff5d4d; --accent-glow:rgba(255,93,77,.18); --accent-soft:#ffb3a8; --accent-line:rgba(255,93,77,.45);
+    --ok:#5ad19a;
     --font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
     --mono:"JetBrains Mono","SF Mono",Menlo,Monaco,Consolas,monospace;
   }
@@ -156,25 +125,18 @@ export class HomePanel {
     -webkit-font-smoothing:antialiased; font-feature-settings:"cv11","ss01","ss03";
   }
   ::selection{background:var(--accent); color:var(--canvas)}
-  header{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:30px}
-  .eyebrow{font-weight:600; font-size:.75rem; text-transform:uppercase; letter-spacing:.14em; color:var(--subtle); margin:0 0 6px}
-  .eyebrow .accent{color:var(--accent)}
-  h1{font-family:var(--font); font-weight:700; font-size:clamp(1.625rem,2.75vw,2.5rem);
-    letter-spacing:-.022em; line-height:1.12; margin:0}
-  .greet{color:var(--muted); font-size:14px; padding-bottom:4px}
-  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:18px; align-items:start}
+  header{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:28px}
+  .brand{display:flex; align-items:center; gap:11px}
+  .brand .mark{display:inline-flex}
+  .brand .mark .o{stroke:var(--accent)} .brand .mark .i{fill:var(--accent)}
+  h1{font-family:var(--font); font-weight:700; font-size:clamp(1.5rem,2.4vw,2.1rem); letter-spacing:-.022em; line-height:1; margin:0}
+  .headright{display:flex; align-items:center; gap:14px}
+  .greet{color:var(--muted); font-size:14px}
+  .cog{background:transparent; border:1px solid var(--line); color:var(--muted); border-radius:9px;
+    width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:border-color .15s,color .15s}
+  .cog:hover{border-color:var(--accent-line); color:var(--accent)}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; align-items:start}
   .card{background:var(--surface-1); border:1px solid var(--line); border-radius:16px; padding:18px}
-  .mark{display:inline-block; vertical-align:-1px; margin-right:2px}
-  .mark .o{stroke:var(--accent)} .mark .i{fill:var(--accent)}
-  .btn .val{float:right; color:var(--accent); font-family:var(--mono); font-size:12px}
-  .authrow{display:flex; gap:8px; margin-top:12px}
-  .mini{flex:1; background:var(--surface-2); color:var(--muted); border:1px solid var(--line);
-    border-radius:8px; padding:7px 0; font-size:12px; cursor:pointer; font-family:var(--font); transition:border-color .15s,color .15s}
-  .mini:hover{border-color:var(--accent-line); color:var(--ink)}
-  .acct{margin-top:12px; font-size:12px; color:var(--subtle)}
-  .acct b{color:var(--muted); font-weight:500}
-  .card.span2{grid-column:span 2}
-  @media(max-width:720px){.card.span2{grid-column:span 1}}
   .ctitle{font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.14em; color:var(--subtle);
     margin:0 0 14px; display:flex; align-items:center; gap:8px}
   .ctitle::before{content:""; width:6px;height:6px;border-radius:50%; background:var(--accent)}
@@ -184,9 +146,13 @@ export class HomePanel {
   .btn:last-child{margin-bottom:0}
   .btn:hover{border-color:var(--accent-line); background:var(--surface-3)}
   .btn .k{color:var(--subtle); font-size:12px; margin-left:6px; font-family:var(--mono)}
-  .soon{display:inline-block; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.12em;
-    color:var(--accent); border:1px solid var(--accent-line); border-radius:999px; padding:2px 8px}
+  .btn .val{float:right; color:var(--accent); font-family:var(--mono); font-size:12px}
+  .add{background:transparent; border:1px dashed var(--line); color:var(--subtle); font-size:13px; padding:9px 14px}
+  .add:hover{border-color:var(--accent-line); color:var(--accent); background:transparent}
   .muted{color:var(--muted); font-size:13px; margin:8px 0 0}
+  .badge{display:inline-block; font-size:11px; font-weight:600; padding:2px 9px; border-radius:999px; border:1px solid var(--line); color:var(--subtle)}
+  .badge.ok{color:var(--ok); border-color:rgba(90,209,154,.4)}
+  .badge.upd{color:var(--accent); border-color:var(--accent-line)}
   /* calendar */
   .calhead{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px}
   .calhead .label{font-weight:600; font-size:1.0625rem; letter-spacing:-.01em}
@@ -196,11 +162,11 @@ export class HomePanel {
   table{width:100%; border-collapse:collapse}
   th{font-size:11px; font-weight:600; color:var(--subtle); padding:6px 0; text-transform:uppercase; letter-spacing:.06em}
   td{text-align:center; padding:1px}
-  .cell{position:relative; min-height:34px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  .cell{position:relative; min-height:32px; display:flex; align-items:center; justify-content:center;
     border-radius:8px; font-size:13px; color:var(--ink); cursor:pointer; border:1px solid transparent}
   .cell.empty{cursor:default}
   .cell.has:hover,.cell.day:hover{background:var(--surface-2); border-color:var(--line)}
-  .cell.today{border-color:var(--accent-line); background:var(--accent-glow); color:var(--accent); font-weight:600}
+  .cell.today{border-color:var(--accent-line); background:var(--accent-glow)}
   .cell.day:not(.has) .num{color:var(--subtle); font-weight:400}
   .cell.day.has .num{color:var(--accent-soft); font-weight:500}
   .cell.day.today .num{color:var(--accent); font-weight:600}
@@ -209,10 +175,15 @@ export class HomePanel {
 <body>
   <header>
     <div class="brand">
-      <p class="eyebrow"><span class="mark"><svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true"><rect class="o" x="1" y="1" width="16" height="16" rx="2" fill="none" stroke-width="1.6"/><rect class="i" x="9" y="2" width="6" height="6" rx="1"/></svg></span> AIOS GLASS</p>
-      <h1>Home</h1>
+      <span class="mark"><svg viewBox="0 0 18 18" width="22" height="22" aria-hidden="true"><rect class="o" x="1" y="1" width="16" height="16" rx="2.4" fill="none" stroke-width="1.5"/><rect class="i" x="9" y="2" width="6" height="6" rx="1"/></svg></span>
+      <h1>AIOS Glass</h1>
     </div>
-    <div class="greet" id="greet"></div>
+    <div class="headright">
+      <span class="greet" id="greet"></span>
+      <button class="cog" id="cog" title="Config">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.2 5.2l1.8 1.8M17 17l1.8 1.8M18.8 5.2 17 7M7 17l-1.8 1.8"/></svg>
+      </button>
+    </div>
   </header>
 
   <div class="grid">
@@ -224,18 +195,6 @@ export class HomePanel {
     </section>
 
     <section class="card">
-      <p class="ctitle">Config</p>
-      <button class="btn" id="cfgModel">Model <span class="val" id="vModel">—</span></button>
-      <button class="btn" id="cfgMode">Permission mode <span class="val" id="vMode">—</span></button>
-      <div class="acct">Account: <b id="vAcct">—</b></div>
-      <div class="authrow">
-        <button class="mini" data-auth="login">Login</button>
-        <button class="mini" data-auth="logout">Logout</button>
-        <button class="mini" data-auth="status">Status</button>
-      </div>
-    </section>
-
-    <section class="card span2">
       <p class="ctitle">Calendar</p>
       <div class="calhead">
         <button class="nav" id="prev" aria-label="Previous month">‹</button>
@@ -246,51 +205,58 @@ export class HomePanel {
         <thead><tr id="dow"></tr></thead>
         <tbody id="cal"></tbody>
       </table>
-      <p class="muted">Coral days have a note. Click to read (rendered) · ⌘/Ctrl-click to edit the source.</p>
+      <p class="muted">Coral = has a note. Click to read · ⌘/Ctrl-click to edit.</p>
+    </section>
+
+    <section class="card">
+      <p class="ctitle">Commands</p>
+      <button class="btn" id="cmdPicker">Run a command <span class="val" id="vCommands">—</span></button>
+      <p class="muted">Any <code>/aios:*</code> ritual — runs via native Claude.</p>
     </section>
 
     <section class="card">
       <p class="ctitle">Agents</p>
       <button class="btn" id="spawnAgent">Spawn an agent <span class="val" id="vAgents">—</span></button>
-      <p class="muted">Pick an agent + task → native-Claude worker. Browse all in the Agents sidebar.</p>
+      <button class="btn add" data-create="agent">＋ New custom agent</button>
     </section>
 
     <section class="card">
-      <p class="ctitle">Capabilities</p>
-      <button class="btn" id="openCaps">Browse capabilities <span class="val" id="vCaps">—</span></button>
-      <p class="muted">Skills · MCPs · plugins — open any to read it.</p>
+      <p class="ctitle">Skills</p>
+      <button class="btn" id="skillsPicker">Browse skills <span class="val" id="vSkills">—</span></button>
+      <button class="btn add" data-create="skill">＋ New custom skill</button>
     </section>
 
     <section class="card">
       <p class="ctitle">Spaces</p>
       <button class="btn" id="companyAction">Companies <span class="val" id="vCompanies">—</span></button>
-      <button class="btn" id="collaborateAction">Collaboration spaces</button>
-      <p class="muted" id="companyList">mount · sync · invite · add-project</p>
+      <button class="btn" id="collaborateAction">Collaboration <span class="val" id="vCollab">—</span></button>
+      <p class="muted" id="spacesList">mount · sync · invite · add-project</p>
     </section>
 
     <section class="card">
       <p class="ctitle">Status</p>
       <button class="btn" id="updateFramework">Update framework <span class="val" id="vFramework">—</span></button>
-      <p class="muted" id="frameworkLine">Pulls latest shared infrastructure via /aios:update.</p>
+      <p class="muted" id="frameworkLine"><span class="badge" id="updBadge">checking…</span></p>
     </section>
   </div>
 
 <script nonce="${nonce}">
   const vscode = acquireVsCodeApi();
   let cur = { year: 0, month: 0 };
+  const run = (command, ...args) => vscode.postMessage({ type: 'cmd', command, args });
 
   document.querySelectorAll('[data-ritual]').forEach((b) =>
     b.addEventListener('click', () => vscode.postMessage({ type: 'ritual', name: b.getAttribute('data-ritual') })));
+  document.querySelectorAll('[data-create]').forEach((b) =>
+    b.addEventListener('click', () => run('aios.createCustom', b.getAttribute('data-create'))));
 
-  document.getElementById('spawnAgent').addEventListener('click', () => vscode.postMessage({ type: 'spawnAgent' }));
-  document.getElementById('openCaps').addEventListener('click', () => vscode.postMessage({ type: 'openCapabilities' }));
-  document.getElementById('companyAction').addEventListener('click', () => vscode.postMessage({ type: 'companyAction' }));
-  document.getElementById('collaborateAction').addEventListener('click', () => vscode.postMessage({ type: 'collaborateAction' }));
-  document.getElementById('updateFramework').addEventListener('click', () => vscode.postMessage({ type: 'updateFramework' }));
-  document.getElementById('cfgModel').addEventListener('click', () => vscode.postMessage({ type: 'pickModel' }));
-  document.getElementById('cfgMode').addEventListener('click', () => vscode.postMessage({ type: 'pickMode' }));
-  document.querySelectorAll('[data-auth]').forEach((b) =>
-    b.addEventListener('click', () => vscode.postMessage({ type: 'auth', action: b.getAttribute('data-auth') })));
+  document.getElementById('cog').addEventListener('click', () => run('aios.openConfigMenu'));
+  document.getElementById('cmdPicker').addEventListener('click', () => run('aios.runRitualPicker'));
+  document.getElementById('spawnAgent').addEventListener('click', () => run('aios.spawnAgent'));
+  document.getElementById('skillsPicker').addEventListener('click', () => run('aios.skillsPicker'));
+  document.getElementById('companyAction').addEventListener('click', () => run('aios.companyAction'));
+  document.getElementById('collaborateAction').addEventListener('click', () => run('aios.collaborateAction'));
+  document.getElementById('updateFramework').addEventListener('click', () => run('aios.updateFramework'));
 
   document.getElementById('prev').addEventListener('click', () => step(-1));
   document.getElementById('next').addEventListener('click', () => step(1));
@@ -304,17 +270,21 @@ export class HomePanel {
     const msg = e.data;
     if (msg.type === 'state'){
       document.getElementById('greet').textContent = msg.operator ? ('buenas, ' + msg.operator) : '';
-      document.getElementById('vModel').textContent = msg.model || 'default';
-      document.getElementById('vMode').textContent = msg.mode || 'default';
-      document.getElementById('vAcct').textContent = msg.account || 'not signed in';
-      document.getElementById('vAgents').textContent = (msg.agents || 0) + ' available';
-      var c = msg.caps || {}; document.getElementById('vCaps').textContent = (c.skills||0)+' · '+(c.mcps||0)+' · '+(c.plugins||0);
-      var co = msg.companies || [];
-      document.getElementById('vCompanies').textContent = co.length + ' mounted';
-      if (co.length) document.getElementById('companyList').textContent = co.map(function(x){return x.name;}).join(' · ');
-      var fw = msg.framework;
-      if (fw){ document.getElementById('vFramework').textContent = fw.hash || '—';
-        document.getElementById('frameworkLine').textContent = 'AIOS ' + (fw.hash||'?') + ' · synced ' + (fw.synced||'?') + ' · /aios:update'; }
+      document.getElementById('vAgents').textContent = (msg.agents || 0) + '';
+      document.getElementById('vSkills').textContent = (msg.skills || 0) + '';
+      document.getElementById('vCommands').textContent = (msg.commands || 0) + '';
+      const co = msg.companies || [], cl = msg.collab || [];
+      document.getElementById('vCompanies').textContent = co.length + '';
+      document.getElementById('vCollab').textContent = cl.length + '';
+      const names = co.map(x => x.name).concat(cl.map(x => x.name));
+      if (names.length) document.getElementById('spacesList').textContent = names.join(' · ');
+      const fw = msg.framework;
+      if (fw){ document.getElementById('vFramework').textContent = fw.hash || '—'; }
+    } else if (msg.type === 'updateStatus'){
+      const b = document.getElementById('updBadge');
+      if (msg.state === 'up-to-date'){ b.textContent = '✓ up to date'; b.className = 'badge ok'; }
+      else if (msg.state === 'available'){ b.textContent = 'update available'; b.className = 'badge upd'; }
+      else { b.textContent = 'status unknown'; b.className = 'badge'; }
     } else if (msg.type === 'month'){
       renderMonth(msg.data);
     }
@@ -323,21 +293,17 @@ export class HomePanel {
   function renderMonth(data){
     cur = { year: data.year, month: data.month };
     document.getElementById('calLabel').textContent = data.label;
-    const dow = document.getElementById('dow');
-    dow.innerHTML = data.weekdays.map((w) => '<th>' + w + '</th>').join('');
+    document.getElementById('dow').innerHTML = data.weekdays.map((w) => '<th>' + w + '</th>').join('');
     const body = document.getElementById('cal');
     body.innerHTML = data.weeks.map((week) =>
       '<tr>' + week.map((c) => {
         if (c.date === null) return '<td><div class="cell empty"></div></td>';
         const cls = ['cell','day']; if (c.hasNote) cls.push('has'); if (c.isToday) cls.push('today');
-        return '<td><div class="' + cls.join(' ') + '" data-date="' + c.date + '">'
-          + '<span class="num">' + c.day + '</span></div></td>';
+        return '<td><div class="' + cls.join(' ') + '" data-date="' + c.date + '"><span class="num">' + c.day + '</span></div></td>';
       }).join('') + '</tr>'
     ).join('');
     body.querySelectorAll('.cell.day').forEach((el) =>
-      el.addEventListener('click', (ev) => vscode.postMessage({
-        type: 'openDay', date: el.getAttribute('data-date'), edit: ev.metaKey || ev.ctrlKey
-      })));
+      el.addEventListener('click', (ev) => vscode.postMessage({ type: 'openDay', date: el.getAttribute('data-date'), edit: ev.metaKey || ev.ctrlKey })));
   }
 
   vscode.postMessage({ type: 'ready' });

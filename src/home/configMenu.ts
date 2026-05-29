@@ -1,0 +1,52 @@
+import * as vscode from 'vscode';
+import {
+  MODEL_OPTIONS, MODE_OPTIONS, TERMINAL_OPTIONS,
+  setGlobalModel, setMode, setTerminalMode,
+  currentModel, currentMode, currentTerminalMode, modelLabel, currentAccount
+} from './config';
+import { launchClaude } from '../rituals/runner';
+
+/** The cog menu — Claude account, model, permission mode, terminal mode. */
+export async function openConfigMenu(): Promise<void> {
+  const account = currentAccount() || 'not signed in';
+  const pick = await vscode.window.showQuickPick(
+    [
+      { label: '$(server) Model', description: modelLabel(currentModel()), id: 'model' },
+      { label: '$(shield) Permission mode', description: currentMode(), id: 'mode' },
+      { label: '$(terminal) Terminal mode', description: currentTerminalMode(), id: 'terminal' },
+      { label: '$(account) Login', description: account, id: 'login' },
+      { label: '$(sign-out) Logout', id: 'logout' },
+      { label: '$(info) Auth status', id: 'status' }
+    ],
+    { title: 'AIOS Glass — Config', placeHolder: 'Account · model · mode · terminal' }
+  );
+  if (!pick) return;
+
+  switch (pick.id) {
+    case 'model': {
+      const m = await vscode.window.showQuickPick(
+        MODEL_OPTIONS.map((o) => ({ label: o.label, value: o.value })),
+        { title: 'Default model — writes ~/.claude/settings.json' }
+      );
+      if (m) await setGlobalModel(m.value);
+      return;
+    }
+    case 'mode': {
+      const m = await vscode.window.showQuickPick(MODE_OPTIONS, {
+        title: 'Permission mode — writes permissions.defaultMode'
+      });
+      if (m) await setMode(m);
+      return;
+    }
+    case 'terminal': {
+      const m = await vscode.window.showQuickPick(TERMINAL_OPTIONS, {
+        title: 'Terminal mode — where rituals/actions run'
+      });
+      if (m) await setTerminalMode(m);
+      return;
+    }
+    case 'login': return launchClaude('auth login');
+    case 'logout': return launchClaude('auth logout');
+    case 'status': return launchClaude('auth status');
+  }
+}

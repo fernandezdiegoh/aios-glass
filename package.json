@@ -83,6 +83,24 @@
         "title": "AIOS: Open Getting Started"
       },
       {
+        "command": "aios.openConfigMenu",
+        "title": "AIOS: Config",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "aios.runRitualPicker",
+        "title": "AIOS: Run a Command"
+      },
+      {
+        "command": "aios.skillsPicker",
+        "title": "AIOS: Browse Skills"
+      },
+      {
+        "command": "aios.createCustom",
+        "title": "AIOS: Create Custom (agent / skill / plugin)",
+        "icon": "$(add)"
+      },
+      {
         "command": "aios.runRitual",
         "title": "AIOS: Run Ritual"
       },
@@ -149,9 +167,14 @@
           "group": "navigation@1"
         },
         {
-          "command": "aios.refreshAgents",
+          "command": "aios.createCustom",
           "when": "view == aios.agents",
           "group": "navigation@2"
+        },
+        {
+          "command": "aios.refreshAgents",
+          "when": "view == aios.agents",
+          "group": "navigation@3"
         },
         {
           "command": "aios.openHome",
@@ -159,9 +182,14 @@
           "group": "navigation@1"
         },
         {
-          "command": "aios.refreshCapabilities",
+          "command": "aios.createCustom",
           "when": "view == aios.capabilities",
           "group": "navigation@2"
+        },
+        {
+          "command": "aios.refreshCapabilities",
+          "when": "view == aios.capabilities",
+          "group": "navigation@3"
         },
         {
           "command": "aios.openHome",

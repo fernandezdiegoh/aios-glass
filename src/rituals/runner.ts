@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { AiosCommand, expandHome, resolveCommandsDir } from '../aios/commands';
+import { AiosCommand, discoverCommands, expandHome, resolveCommandsDir } from '../aios/commands';
 import * as path from 'path';
 
 /**
@@ -75,9 +75,28 @@ export async function runRitual(command: AiosCommand): Promise<void> {
   await launchSlash(slash);
 }
 
+/** Quick-pick across all commands, then run the chosen one (Home "Run a command"). */
+export async function runRitualPicker(): Promise<void> {
+  const cmds = discoverCommands();
+  const pick = await vscode.window.showQuickPick(
+    cmds.map((c) => ({ label: `/aios:${c.name}`, description: c.cadence, detail: c.description, cmd: c })),
+    { title: 'Run an AIOS command', placeHolder: 'Pick a command', matchOnDetail: true }
+  );
+  if (pick) await runRitual(pick.cmd);
+}
+
 /** Launch an /aios:<name> command directly (no arg prompt) — used by Home cards. */
 export async function launchAios(name: string, args?: string): Promise<void> {
   await launchSlash(`/aios:${name}${args ? ` ${args}` : ''}`);
+}
+
+/** Launch native Claude with a natural-language prompt (used by "create new" flows). */
+export async function launchPrompt(text: string): Promise<void> {
+  const claude = claudeBin();
+  const terminal = await getTerminal();
+  if (!terminal) return;
+  terminal.show(true);
+  terminal.sendText(`${claude} ${shellQuote(text)}`);
 }
 
 /** Run a bare claude subcommand (e.g. `auth login`) in the configured terminal. */

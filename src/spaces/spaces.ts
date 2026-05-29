@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { execFile } from 'child_process';
 import { frameworkRoot, vaultRoot } from '../home/vault';
 
 /** A company mounted into the vault (a row of USER.md → Companies (mounted)). */
@@ -88,4 +89,23 @@ export function readFrameworkStatus(): FrameworkStatus | undefined {
     if (m) kv[m[1]] = m[2].trim();
   }
   return { repo: kv.repo ?? '', hash: kv.hash ?? '', synced: kv.synced ?? '' };
+}
+
+export type UpdateState = 'up-to-date' | 'available' | 'unknown';
+
+/**
+ * Compare the last-synced hash (`.aios-update`) against canonical HEAD via
+ * `git ls-remote`. Network/SSH; resolves 'unknown' on any failure or offline.
+ */
+export function checkForUpdates(): Promise<UpdateState> {
+  const status = readFrameworkStatus();
+  if (!status || !status.repo || !status.hash) return Promise.resolve('unknown');
+  return new Promise((resolve) => {
+    execFile('git', ['ls-remote', status.repo, 'HEAD'], { timeout: 8000 }, (err, stdout) => {
+      if (err || !stdout) return resolve('unknown');
+      const remote = stdout.trim().split(/\s+/)[0];
+      if (!remote) return resolve('unknown');
+      resolve(remote.startsWith(status.hash) ? 'up-to-date' : 'available');
+    });
+  });
 }
