@@ -126,20 +126,6 @@
           ],
           "default": "dedicated",
           "markdownDescription": "Where rituals/actions run native Claude."
-        },
-        "aiosGlass.permissionMode": {
-          "type": "string",
-          "enum": ["", "default", "acceptEdits", "plan", "auto", "bypassPermissions"],
-          "enumDescriptions": [
-            "Don't pass a permission mode (use Claude's own default)",
-            "default",
-            "acceptEdits",
-            "plan",
-            "auto",
-            "bypassPermissions"
-          ],
-          "default": "",
-          "markdownDescription": "If set, AIOS Glass appends `--permission-mode <mode>` when launching native Claude for rituals/actions. Set via AIOS Home → Config."
         }
       }
     }

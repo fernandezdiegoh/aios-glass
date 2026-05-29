@@ -179,8 +179,9 @@ export class HomePanel {
   .cell.empty{cursor:default}
   .cell.has:hover,.cell.day:hover{background:var(--surface-2); border-color:var(--line)}
   .cell.today{border-color:var(--accent-line); background:var(--accent-glow); color:var(--accent); font-weight:600}
-  .cell .nub{width:5px;height:5px;border-radius:50%;background:var(--accent);position:absolute;bottom:7px}
-  .cell.day:not(.has) .num{color:var(--subtle)}
+  .cell.day:not(.has) .num{color:var(--subtle); font-weight:400}
+  .cell.day.has .num{color:var(--accent-soft); font-weight:500}
+  .cell.day.today .num{color:var(--accent); font-weight:600}
 </style>
 </head>
 <body>
@@ -223,7 +224,7 @@ export class HomePanel {
         <thead><tr id="dow"></tr></thead>
         <tbody id="cal"></tbody>
       </table>
-      <p class="muted">A dot marks a day with a note. Click to read (rendered) · ⌘/Ctrl-click to edit the source.</p>
+      <p class="muted">Coral days have a note. Click to read (rendered) · ⌘/Ctrl-click to edit the source.</p>
     </section>
 
     <section class="card">
@@ -281,9 +282,8 @@ export class HomePanel {
       '<tr>' + week.map((c) => {
         if (c.date === null) return '<td><div class="cell empty"></div></td>';
         const cls = ['cell','day']; if (c.hasNote) cls.push('has'); if (c.isToday) cls.push('today');
-        const nub = (c.hasNote || c.isToday) ? '<span class="nub"></span>' : '';
         return '<td><div class="' + cls.join(' ') + '" data-date="' + c.date + '">'
-          + '<span class="num">' + c.day + '</span>' + nub + '</div></td>';
+          + '<span class="num">' + c.day + '</span></div></td>';
       }).join('') + '</tr>'
     ).join('');
     body.querySelectorAll('.cell.day').forEach((el) =>

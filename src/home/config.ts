@@ -26,7 +26,7 @@ export const MODEL_OPTIONS: ModelOption[] = [
   { label: 'Default (clear the override)', value: '' }
 ];
 
-export const MODE_OPTIONS = ['', 'default', 'acceptEdits', 'plan', 'auto', 'bypassPermissions'];
+export const MODE_OPTIONS = ['default', 'auto', 'acceptEdits', 'plan', 'bypassPermissions'];
 
 export function currentAccount(): string {
   try {
@@ -47,7 +47,13 @@ export function currentModel(): string {
 }
 
 export function currentMode(): string {
-  return vscode.workspace.getConfiguration('aiosGlass').get<string>('permissionMode', '') || '';
+  try {
+    const json = JSON.parse(fs.readFileSync(globalSettingsPath(), 'utf8'));
+    const m = json?.permissions?.defaultMode;
+    return typeof m === 'string' ? m : 'default';
+  } catch {
+    return 'default';
+  }
 }
 
 /** Pretty label for a model value (falls back to the raw value). */
@@ -78,9 +84,24 @@ export async function setGlobalModel(value: string): Promise<void> {
   );
 }
 
-/** Persist the Glass permission-mode launch preference. */
+/**
+ * Set the global default permission mode in `~/.claude/settings.json`
+ * (`permissions.defaultMode`). Merges into the existing permissions object so
+ * allow-lists are preserved; Claude reads this natively on launch.
+ */
 export async function setMode(value: string): Promise<void> {
-  await vscode.workspace
-    .getConfiguration('aiosGlass')
-    .update('permissionMode', value, vscode.ConfigurationTarget.Global);
+  const p = globalSettingsPath();
+  let json: Record<string, any> = {};
+  try {
+    json = JSON.parse(fs.readFileSync(p, 'utf8'));
+  } catch {
+    // start fresh if missing/unparseable
+  }
+  const permissions = (json.permissions && typeof json.permissions === 'object') ? json.permissions : {};
+  permissions.defaultMode = value;
+  json.permissions = permissions;
+
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, JSON.stringify(json, null, 2) + '\n', 'utf8');
+  void vscode.window.showInformationMessage(`AIOS Glass: permission mode set to ${value}.`);
 }

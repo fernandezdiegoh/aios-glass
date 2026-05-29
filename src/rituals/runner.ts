@@ -89,15 +89,17 @@ export async function launchClaude(subcommand: string): Promise<void> {
   terminal.sendText(`${claude} ${subcommand}`);
 }
 
-/** Low-level: run a slash command as native Claude's initial prompt. */
+/**
+ * Low-level: run a slash command as native Claude's initial prompt.
+ * No --permission-mode flag — Claude reads `permissions.defaultMode` from
+ * settings.json natively, which the Config card writes.
+ */
 async function launchSlash(slash: string): Promise<void> {
   const claude = claudeBin();
-  const mode = vscode.workspace.getConfiguration('aiosGlass').get<string>('permissionMode', '');
-  const flag = mode ? ` --permission-mode ${mode}` : '';
   const terminal = await getTerminal();
   if (!terminal) return;
   terminal.show(true);
-  terminal.sendText(`${claude}${flag} ${shellQuote(slash)}`);
+  terminal.sendText(`${claude} ${shellQuote(slash)}`);
 }
 
 function claudeBin(): string {
