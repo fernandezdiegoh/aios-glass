@@ -75,67 +75,78 @@ export class HomePanel {
 
   private html(webview: vscode.Webview): string {
     const nonce = makeNonce();
-    const csp = `default-src 'none'; img-src ${webview.cspSource} data:; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}';`;
+    const csp = `default-src 'none'; img-src ${webview.cspSource} data:; style-src 'nonce-${nonce}' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'nonce-${nonce}';`;
     return /* html */ `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta http-equiv="Content-Security-Policy" content="${csp}" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <style nonce="${nonce}">
+  /* Tokens mirror the-aios/site globals.css — deep black, single coral accent, Inter. */
   :root{
-    --bg:#0d0c11; --panel:#16151c; --panel-2:#1c1b23;
-    --line:rgba(255,255,255,.08); --ink:#ece9f2; --muted:#8b8794;
-    --accent:#c69a5b; --accent-soft:rgba(198,154,91,.16); --accent-line:rgba(198,154,91,.4);
+    --canvas:#0a0a0a; --surface-1:#111111; --surface-2:#181818; --surface-3:#1f1f1f;
+    --line:#262626; --ink:#fafafa; --muted:#c4c4c4; --subtle:#707070;
+    --accent:#ff5d4d; --accent-glow:rgba(255,93,77,.18); --accent-soft:#ffb3a8; --accent-line:rgba(255,93,77,.45);
+    --font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    --mono:"JetBrains Mono","SF Mono",Menlo,Monaco,Consolas,monospace;
   }
   *{box-sizing:border-box}
   body{
-    margin:0; background:var(--bg); color:var(--ink);
-    font-family:ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;
-    padding:34px clamp(20px,5vw,64px); line-height:1.5;
+    margin:0; background:var(--canvas); color:var(--ink); font-family:var(--font);
+    padding:36px clamp(20px,5vw,64px); line-height:1.6;
+    -webkit-font-smoothing:antialiased; font-feature-settings:"cv11","ss01","ss03";
   }
-  header{display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin-bottom:28px}
-  .brand{display:flex; align-items:baseline; gap:12px}
-  h1{font-family:ui-serif,Georgia,"Times New Roman",serif; font-weight:600; font-size:30px; margin:0; letter-spacing:.2px}
-  .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block;transform:translateY(-3px)}
-  .greet{color:var(--muted); font-size:14px}
+  ::selection{background:var(--accent); color:var(--canvas)}
+  header{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:30px}
+  .eyebrow{font-weight:600; font-size:.75rem; text-transform:uppercase; letter-spacing:.14em; color:var(--subtle); margin:0 0 6px}
+  .eyebrow .accent{color:var(--accent)}
+  h1{font-family:var(--font); font-weight:700; font-size:clamp(1.625rem,2.75vw,2.5rem);
+    letter-spacing:-.022em; line-height:1.12; margin:0}
+  .greet{color:var(--muted); font-size:14px; padding-bottom:4px}
   .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:18px; align-items:start}
-  .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:20px}
+  .card{background:var(--surface-1); border:1px solid var(--line); border-radius:16px; padding:20px}
   .card.span2{grid-column:span 2}
   @media(max-width:720px){.card.span2{grid-column:span 1}}
-  .ctitle{font-size:11px; text-transform:uppercase; letter-spacing:.14em; color:var(--muted); margin:0 0 14px; display:flex; align-items:center; gap:8px}
+  .ctitle{font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.14em; color:var(--subtle);
+    margin:0 0 14px; display:flex; align-items:center; gap:8px}
   .ctitle::before{content:""; width:6px;height:6px;border-radius:50%; background:var(--accent)}
-  .btn{display:block; width:100%; text-align:left; background:var(--panel-2); color:var(--ink);
+  .btn{display:block; width:100%; text-align:left; background:var(--surface-2); color:var(--ink);
     border:1px solid var(--line); border-radius:10px; padding:12px 14px; font-size:14px; cursor:pointer;
-    transition:border-color .15s, background .15s; margin-bottom:10px; font-family:inherit}
+    transition:border-color .15s, background .15s; margin-bottom:10px; font-family:var(--font)}
   .btn:last-child{margin-bottom:0}
-  .btn:hover{border-color:var(--accent-line); background:#201e27}
-  .btn .k{color:var(--muted); font-size:12px; margin-left:6px}
-  .soon{display:inline-block; font-size:10px; text-transform:uppercase; letter-spacing:.12em;
+  .btn:hover{border-color:var(--accent-line); background:var(--surface-3)}
+  .btn .k{color:var(--subtle); font-size:12px; margin-left:6px; font-family:var(--mono)}
+  .soon{display:inline-block; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.12em;
     color:var(--accent); border:1px solid var(--accent-line); border-radius:999px; padding:2px 8px}
-  .muted{color:var(--muted); font-size:13px; margin:6px 0 0}
+  .muted{color:var(--muted); font-size:13px; margin:8px 0 0}
   /* calendar */
   .calhead{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px}
-  .calhead .label{font-family:ui-serif,Georgia,serif; font-size:17px}
+  .calhead .label{font-weight:600; font-size:1.0625rem; letter-spacing:-.01em}
   .nav{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;
-    width:30px;height:30px;cursor:pointer;font-size:15px;line-height:1}
+    width:30px;height:30px;cursor:pointer;font-size:15px;line-height:1; transition:border-color .15s,color .15s}
   .nav:hover{border-color:var(--accent-line);color:var(--accent)}
   table{width:100%; border-collapse:collapse}
-  th{font-size:11px; font-weight:500; color:var(--muted); padding:6px 0; text-transform:uppercase; letter-spacing:.06em}
+  th{font-size:11px; font-weight:600; color:var(--subtle); padding:6px 0; text-transform:uppercase; letter-spacing:.06em}
   td{text-align:center; padding:2px}
   .cell{position:relative; aspect-ratio:1/1; display:flex; flex-direction:column; align-items:center; justify-content:center;
     border-radius:10px; font-size:13px; color:var(--ink); cursor:pointer; border:1px solid transparent}
   .cell.empty{cursor:default}
-  .cell.has:hover,.cell.day:hover{background:var(--panel-2); border-color:var(--line)}
-  .cell.today{border-color:var(--accent-line); background:var(--accent-soft); color:var(--accent); font-weight:600}
+  .cell.has:hover,.cell.day:hover{background:var(--surface-2); border-color:var(--line)}
+  .cell.today{border-color:var(--accent-line); background:var(--accent-glow); color:var(--accent); font-weight:600}
   .cell .nub{width:5px;height:5px;border-radius:50%;background:var(--accent);position:absolute;bottom:7px}
-  .cell.today .nub{background:var(--accent)}
-  .cell.day:not(.has) .num{color:var(--muted)}
+  .cell.day:not(.has) .num{color:var(--subtle)}
 </style>
 </head>
 <body>
   <header>
-    <div class="brand"><span class="dot"></span><h1>AIOS Home</h1></div>
+    <div class="brand">
+      <p class="eyebrow"><span class="accent">●</span> AIOS GLASS</p>
+      <h1>Home</h1>
+    </div>
     <div class="greet" id="greet"></div>
   </header>
 
