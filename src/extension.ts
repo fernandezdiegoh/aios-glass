@@ -2,12 +2,15 @@ import * as vscode from 'vscode';
 import { RitualsProvider } from './rituals/ritualsProvider';
 import { runRitual } from './rituals/runner';
 import { AiosCommand, resolveCommandsDir } from './aios/commands';
+import { HomePanel } from './home/homePanel';
 
 export function activate(context: vscode.ExtensionContext): void {
   const rituals = new RitualsProvider();
 
   context.subscriptions.push(
     vscode.window.registerTreeDataProvider('aios.rituals', rituals),
+
+    vscode.commands.registerCommand('aios.openHome', () => HomePanel.createOrShow(context.extensionUri)),
 
     vscode.commands.registerCommand('aios.refreshRituals', () => rituals.refresh()),
 

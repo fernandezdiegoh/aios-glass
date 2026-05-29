@@ -4,7 +4,14 @@ All notable changes to AIOS Glass are documented here. Format inspired by [Keep 
 
 ## [0.0.1] — Unreleased
 
-### Added
+### Added — Phase 2: AIOS Home dashboard
+- **AIOS Home** webview panel (`aios.openHome`, home button in the Rituals title bar) — a branded, app-like dashboard that opens in the editor area. The product's front door.
+- **Calendar card** (live): Monday-first month grid reading `vault/01 - calendar/{YYYY-MM}/`, dots on days with daily notes, today highlighted, month nav, click-a-day → open or create the daily note. Excludes weekly `-plan`/`-summary` files.
+- **Today card** (live): Plan day / Close day / Close session → native Claude.
+- **Agents** + **Spaces** cards as roadmap placeholders (Phase 3 / Phase 5).
+- Operator greeting pulled from `about_me.md` (override: `aiosGlass.operatorName`).
+
+### Added — Phase 0 + 1: foundation & Rituals
 - Project foundation: standalone VS Code / Antigravity extension (TypeScript), Foam declared as an `extensionDependency` (glass, not fork).
 - **AIOS** activity-bar container.
 - **Rituals** view (Phase 1 walking skeleton): discovers `/aios:*` commands at runtime from `plugins/aios/commands/`, groups by cadence (Daily / Weekly / Bi-weekly / Monthly / As needed), and launches each via native Claude Code in an integrated terminal. Commands declaring an `argument-hint` prompt for arguments first.

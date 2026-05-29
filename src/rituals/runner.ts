@@ -42,10 +42,19 @@ export async function runRitual(command: AiosCommand): Promise<void> {
     if (arg.trim()) slash += ` ${arg.trim()}`;
   }
 
+  launchSlash(slash);
+}
+
+/** Launch an /aios:<name> command directly (no arg prompt) — used by Home cards. */
+export function launchAios(name: string, args?: string): void {
+  launchSlash(`/aios:${name}${args ? ` ${args}` : ''}`);
+}
+
+/** Low-level: run a slash command as native Claude's initial prompt. */
+function launchSlash(slash: string): void {
   const claude = vscode.workspace.getConfiguration('aiosGlass').get<string>('claudeCommand', 'claude') || 'claude';
   const terminal = getTerminal();
   terminal.show(true);
-  // Pass the slash command as Claude's initial prompt.
   terminal.sendText(`${claude} ${shellQuote(slash)}`);
 }
 

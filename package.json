@@ -58,6 +58,11 @@
     ],
     "commands": [
       {
+        "command": "aios.openHome",
+        "title": "AIOS: Open Home",
+        "icon": "$(home)"
+      },
+      {
         "command": "aios.runRitual",
         "title": "AIOS: Run Ritual"
       },
@@ -74,9 +79,14 @@
     "menus": {
       "view/title": [
         {
+          "command": "aios.openHome",
+          "when": "view == aios.rituals",
+          "group": "navigation@1"
+        },
+        {
           "command": "aios.refreshRituals",
           "when": "view == aios.rituals",
-          "group": "navigation"
+          "group": "navigation@2"
         }
       ]
     },
