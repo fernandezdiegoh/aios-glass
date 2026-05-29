@@ -26,6 +26,9 @@ export function activate(context: vscode.ExtensionContext): void {
 
     vscode.commands.registerCommand('aios.openHome', () => HomePanel.createOrShow(context.extensionUri)),
 
+    vscode.commands.registerCommand('aios.openWalkthrough', () =>
+      vscode.commands.executeCommand('workbench.action.openWalkthrough', 'the-aios.aios-glass#aios.gettingStarted', false)),
+
     vscode.commands.registerCommand('aios.refreshRituals', () => rituals.refresh()),
     vscode.commands.registerCommand('aios.refreshAgents', () => agents.refresh()),
     vscode.commands.registerCommand('aios.refreshCapabilities', () => capabilities.refresh()),
@@ -73,6 +76,12 @@ export function activate(context: vscode.ExtensionContext): void {
   agents.refresh();
   capabilities.refresh();
   spaces.refresh();
+
+  // First-run: open the Getting Started walkthrough once.
+  if (!context.globalState.get('aios.walkthroughShown')) {
+    void context.globalState.update('aios.walkthroughShown', true);
+    void vscode.commands.executeCommand('aios.openWalkthrough');
+  }
 
   if (!resolveCommandsDir()) {
     void vscode.window.showWarningMessage(

@@ -79,6 +79,10 @@
         "icon": "$(home)"
       },
       {
+        "command": "aios.openWalkthrough",
+        "title": "AIOS: Open Getting Started"
+      },
+      {
         "command": "aios.runRitual",
         "title": "AIOS: Run Ritual"
       },
@@ -208,7 +212,68 @@
           "markdownDescription": "Where rituals/actions run native Claude."
         }
       }
-    }
+    },
+    "walkthroughs": [
+      {
+        "id": "aios.gettingStarted",
+        "title": "Get started with AIOS Glass",
+        "description": "Operate your AIOS — rituals, agents, calendar, companies — without the terminal.",
+        "steps": [
+          {
+            "id": "welcome",
+            "title": "Welcome to AIOS Glass",
+            "description": "AIOS Glass is a friendly window onto your AIOS. It surfaces and runs what you already have — slash commands, agents, companies — from clickable panels.\n\nOpen the **AIOS** icon in the activity bar anytime.",
+            "media": { "image": "media/icon.png", "altText": "AIOS" }
+          },
+          {
+            "id": "frameworkPath",
+            "title": "Point Glass at your AIOS",
+            "description": "Tell Glass where your framework lives (the folder containing `plugins/aios/commands`).\n[Set framework path](command:aios.setFrameworkPath)",
+            "media": { "image": "media/icon.png", "altText": "AIOS" },
+            "completionEvents": ["onCommand:aios.setFrameworkPath"]
+          },
+          {
+            "id": "home",
+            "title": "Open your Home dashboard",
+            "description": "Your command center: today's plan, calendar, agents, capabilities, spaces.\n[Open AIOS Home](command:aios.openHome)",
+            "media": { "image": "media/icon.png", "altText": "AIOS Home" },
+            "completionEvents": ["onCommand:aios.openHome"]
+          },
+          {
+            "id": "ritual",
+            "title": "Plan your day",
+            "description": "In Home, click **Plan my day** — or run any ritual from the Rituals panel. It launches native Claude for you.\n[Open AIOS Home](command:aios.openHome)",
+            "media": { "image": "media/icon.png", "altText": "Rituals" },
+            "completionEvents": ["onCommand:aios.runRitual"]
+          },
+          {
+            "id": "agent",
+            "title": "Spawn an agent",
+            "description": "Pick a specialist and a task; Glass spawns a native-Claude worker for you.\n[Spawn an agent](command:aios.spawnAgent)",
+            "media": { "image": "media/icon.png", "altText": "Agents" },
+            "completionEvents": ["onCommand:aios.spawnAgent"]
+          },
+          {
+            "id": "capabilities",
+            "title": "Explore your capabilities",
+            "description": "Browse the skills, MCPs and plugins your AIOS can use.\n[Browse capabilities](command:aios.capabilities.focus)",
+            "media": { "image": "media/icon.png", "altText": "Capabilities" }
+          },
+          {
+            "id": "spaces",
+            "title": "Companies & collaboration",
+            "description": "Mount a company, sync context, or open a collaboration space — no flags to memorize.\n[Company actions](command:aios.companyAction)",
+            "media": { "image": "media/icon.png", "altText": "Spaces" }
+          },
+          {
+            "id": "coldstart",
+            "title": "Brand-new clone? Run the full interview",
+            "description": "If this is a fresh AIOS, run `/aios:cold-start-interview` from the Rituals panel to set everything up end-to-end.\n[Open AIOS Home](command:aios.openHome)",
+            "media": { "image": "media/icon.png", "altText": "Cold start" }
+          }
+        ]
+      }
+    ]
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",

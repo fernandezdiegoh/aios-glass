@@ -4,6 +4,9 @@ All notable changes to AIOS Glass are documented here. Format inspired by [Keep 
 
 ## [0.0.1] — Unreleased
 
+### Added — Phase 6: Onboarding walkthrough
+- **Get started with AIOS Glass** walkthrough (Antigravity Welcome page): 8 steps — welcome → set framework path → open Home → plan day → spawn agent → capabilities → companies/spaces → cold-start. Steps complete on the matching command. Opens automatically on first run; re-open via `AIOS: Open Getting Started`.
+
 ### Added — Phase 5: Spaces & Status
 - **Spaces** sidebar view: mounted companies (parsed from USER.md → Companies (mounted)) + collaboration spaces (`space-*` notes). Click a company → company-action picker; click a space → open its note.
 - Home **Spaces card** (args-as-forms): Companies picker (mount / sync / sync-all / status / invite / create — URLs and company names via input/pick) and Collaborate picker (add-project / status / new space / dry-run). No raw flags typed.
