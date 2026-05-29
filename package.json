@@ -1,0 +1,109 @@
+{
+  "name": "aios-glass",
+  "displayName": "AIOS Glass",
+  "description": "A friendly glass layer over the AIOS — run rituals, browse agents, manage spaces, all from inside Antigravity. Glass, not engine.",
+  "version": "0.0.1",
+  "publisher": "the-aios",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/The-AIOS/aios-glass.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Notebooks"
+  ],
+  "keywords": [
+    "aios",
+    "obsidian",
+    "foam",
+    "notes",
+    "pkm",
+    "antigravity"
+  ],
+  "extensionDependencies": [
+    "foam.foam-vscode"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "aios-glass",
+          "title": "AIOS",
+          "icon": "media/aios.svg"
+        }
+      ]
+    },
+    "views": {
+      "aios-glass": [
+        {
+          "id": "aios.rituals",
+          "name": "Rituals",
+          "icon": "media/aios.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "aios.rituals",
+        "contents": "No AIOS commands found.\n\nAIOS Glass reads the live `commands/` directory of your AIOS framework — it never hardcodes the list.\n\nSet the framework path so it can find them.\n[Set framework path](command:aios.setFrameworkPath)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "aios.runRitual",
+        "title": "AIOS: Run Ritual"
+      },
+      {
+        "command": "aios.refreshRituals",
+        "title": "AIOS: Refresh Rituals",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "aios.setFrameworkPath",
+        "title": "AIOS: Set Framework Path"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "aios.refreshRituals",
+          "when": "view == aios.rituals",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "AIOS Glass",
+      "properties": {
+        "aiosGlass.frameworkPath": {
+          "type": "string",
+          "default": "~/aios",
+          "markdownDescription": "Path to your AIOS framework root (the folder containing `plugins/aios/commands/`). `~` is expanded to your home directory. If empty, AIOS Glass falls back to the open workspace root."
+        },
+        "aiosGlass.claudeCommand": {
+          "type": "string",
+          "default": "claude",
+          "markdownDescription": "The command used to launch native Claude Code. Rituals run as `<claudeCommand> \"/aios:<ritual>\"` in an integrated terminal."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^20.x",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.4.0"
+  }
+}
