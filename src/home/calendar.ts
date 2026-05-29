@@ -100,13 +100,20 @@ export function getMonthData(year: number, month: number): MonthData {
   };
 }
 
-/** Open the daily note for an ISO date, creating a minimal stub if missing. */
-export async function openDailyNote(iso: string): Promise<void> {
+/**
+ * Open the daily note for an ISO date, creating a minimal stub if missing.
+ * Existing notes honor the `aiosGlass.openNotesIn` setting (default: rendered
+ * preview — Foam renders [[wikilinks]] there). `forceEditor` (⌘/Ctrl-click)
+ * always opens the source. Freshly-created stubs always open in the editor
+ * so you can start writing.
+ */
+export async function openDailyNote(iso: string, opts: { forceEditor?: boolean } = {}): Promise<void> {
   const target = dailyNotePath(iso);
   if (!target) {
     void vscode.window.showWarningMessage('AIOS Glass: could not resolve the vault calendar path.');
     return;
   }
+  let created = false;
   if (!fs.existsSync(target)) {
     const dir = path.dirname(target);
     fs.mkdirSync(dir, { recursive: true });
@@ -114,7 +121,20 @@ export async function openDailyNote(iso: string): Promise<void> {
       weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
     });
     fs.writeFileSync(target, `# ${heading}\n\n`, 'utf8');
+    created = true;
   }
-  const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(target));
-  await vscode.window.showTextDocument(doc, { preview: false });
+
+  const uri = vscode.Uri.file(target);
+  const mode = created || opts.forceEditor
+    ? 'editor'
+    : vscode.workspace.getConfiguration('aiosGlass').get<string>('openNotesIn', 'preview');
+
+  if (mode === 'editor') {
+    const doc = await vscode.workspace.openTextDocument(uri);
+    await vscode.window.showTextDocument(doc, { preview: false });
+  } else if (mode === 'previewToSide') {
+    await vscode.commands.executeCommand('markdown.showPreviewToSide', uri);
+  } else {
+    await vscode.commands.executeCommand('markdown.showPreview', uri);
+  }
 }

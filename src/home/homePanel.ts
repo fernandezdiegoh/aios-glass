@@ -55,7 +55,7 @@ export class HomePanel {
         this.post({ type: 'month', data: getMonthData(msg.year, msg.month) });
         return;
       case 'openDay':
-        if (typeof msg.date === 'string') await openDailyNote(msg.date);
+        if (typeof msg.date === 'string') await openDailyNote(msg.date, { forceEditor: !!msg.edit });
         return;
       case 'ritual':
         if (typeof msg.name === 'string') launchAios(msg.name);
@@ -158,7 +158,7 @@ export class HomePanel {
         <thead><tr id="dow"></tr></thead>
         <tbody id="cal"></tbody>
       </table>
-      <p class="muted">A dot marks a day with a note. Click any day to open or create it.</p>
+      <p class="muted">A dot marks a day with a note. Click to read (rendered) · ⌘/Ctrl-click to edit the source.</p>
     </section>
 
     <section class="card">
@@ -214,7 +214,9 @@ export class HomePanel {
       }).join('') + '</tr>'
     ).join('');
     body.querySelectorAll('.cell.day').forEach((el) =>
-      el.addEventListener('click', () => vscode.postMessage({ type: 'openDay', date: el.getAttribute('data-date') })));
+      el.addEventListener('click', (ev) => vscode.postMessage({
+        type: 'openDay', date: el.getAttribute('data-date'), edit: ev.metaKey || ev.ctrlKey
+      })));
   }
 
   vscode.postMessage({ type: 'ready' });

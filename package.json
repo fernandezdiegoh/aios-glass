@@ -102,6 +102,17 @@
           "type": "string",
           "default": "claude",
           "markdownDescription": "The command used to launch native Claude Code. Rituals run as `<claudeCommand> \"/aios:<ritual>\"` in an integrated terminal."
+        },
+        "aiosGlass.openNotesIn": {
+          "type": "string",
+          "enum": ["preview", "editor", "previewToSide"],
+          "enumDescriptions": [
+            "Rendered Markdown preview (Foam renders [[wikilinks]]) — Obsidian-style reading view",
+            "Source editor (raw Markdown)",
+            "Preview opened beside the source editor"
+          ],
+          "default": "preview",
+          "markdownDescription": "How clicking a day in the Calendar opens its note. ⌘/Ctrl-click always opens the source editor; newly-created notes always open in the editor."
         }
       }
     }
