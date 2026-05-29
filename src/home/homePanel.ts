@@ -3,6 +3,7 @@ import { getMonthData, openDailyNote } from './calendar';
 import { operatorName } from './vault';
 import { launchAios, launchClaude } from '../rituals/runner';
 import { discoverAgents } from '../agents/agents';
+import { discoverCapabilities } from '../capabilities/capabilities';
 import {
   currentAccount, currentMode, currentModel, modelLabel,
   MODEL_OPTIONS, MODE_OPTIONS, setGlobalModel, setMode
@@ -68,6 +69,9 @@ export class HomePanel {
       case 'spawnAgent':
         await vscode.commands.executeCommand('aios.spawnAgent');
         return;
+      case 'openCapabilities':
+        await vscode.commands.executeCommand('aios.capabilities.focus');
+        return;
       case 'auth':
         if (['login', 'logout', 'status'].includes(msg.action)) await launchClaude(`auth ${msg.action}`);
         return;
@@ -97,7 +101,8 @@ export class HomePanel {
       account: currentAccount(),
       model: modelLabel(currentModel()),
       mode: currentMode() || 'default',
-      agents: discoverAgents().length
+      agents: discoverAgents().length,
+      caps: (() => { const c = discoverCapabilities(); return { skills: c.skills.length, mcps: c.mcps.length, plugins: c.plugins.length }; })()
     });
   }
 
@@ -239,6 +244,12 @@ export class HomePanel {
     </section>
 
     <section class="card">
+      <p class="ctitle">Capabilities</p>
+      <button class="btn" id="openCaps">Browse capabilities <span class="val" id="vCaps">—</span></button>
+      <p class="muted">Skills · MCPs · plugins — open any to read it.</p>
+    </section>
+
+    <section class="card">
       <p class="ctitle">Spaces</p>
       <span class="soon">Phase 5</span>
       <p class="muted">Companies &amp; collaboration spaces — mount, sync, invite.</p>
@@ -253,6 +264,7 @@ export class HomePanel {
     b.addEventListener('click', () => vscode.postMessage({ type: 'ritual', name: b.getAttribute('data-ritual') })));
 
   document.getElementById('spawnAgent').addEventListener('click', () => vscode.postMessage({ type: 'spawnAgent' }));
+  document.getElementById('openCaps').addEventListener('click', () => vscode.postMessage({ type: 'openCapabilities' }));
   document.getElementById('cfgModel').addEventListener('click', () => vscode.postMessage({ type: 'pickModel' }));
   document.getElementById('cfgMode').addEventListener('click', () => vscode.postMessage({ type: 'pickMode' }));
   document.querySelectorAll('[data-auth]').forEach((b) =>
@@ -274,6 +286,7 @@ export class HomePanel {
       document.getElementById('vMode').textContent = msg.mode || 'default';
       document.getElementById('vAcct').textContent = msg.account || 'not signed in';
       document.getElementById('vAgents').textContent = (msg.agents || 0) + ' available';
+      var c = msg.caps || {}; document.getElementById('vCaps').textContent = (c.skills||0)+' · '+(c.mcps||0)+' · '+(c.plugins||0);
     } else if (msg.type === 'month'){
       renderMonth(msg.data);
     }

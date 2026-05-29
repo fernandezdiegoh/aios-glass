@@ -4,6 +4,11 @@ All notable changes to AIOS Glass are documented here. Format inspired by [Keep 
 
 ## [0.0.1] — Unreleased
 
+### Added — Phase 4: Capabilities
+- **Capabilities** sidebar view: Skills / MCPs / Plugins, each discovered at runtime (`skills/**/SKILL.md`, bundled `mcps/*`, `plugins/**/.claude-plugin/plugin.json`). Click a skill/MCP/plugin to open its doc (Markdown → preview, JSON → editor).
+- Home **Capabilities card**: shows `skills · MCPs · plugins` counts + opens the panel.
+- (MCP live-health deferred — servers aren't registered in `~/.claude.json` top-level.)
+
 ### Added — Phase 3: Agents
 - **Agents** sidebar view: discovers all agents at runtime from `agents/**` (bundles + company namespaces + custom), grouped + searchable. Zero hardcoded list.
 - **Spawn flow**: pick an agent (or click one in the tree) → enter an optional task → launches `spawn <name> "<task>"` via the zsh wrapper in the configured terminal.
