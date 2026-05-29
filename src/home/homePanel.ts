@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { getMonthData, openDailyNote } from './calendar';
 import { operatorName } from './vault';
 import { launchAios, launchClaude } from '../rituals/runner';
+import { discoverAgents } from '../agents/agents';
 import {
   currentAccount, currentMode, currentModel, modelLabel,
   MODEL_OPTIONS, MODE_OPTIONS, setGlobalModel, setMode
@@ -64,6 +65,9 @@ export class HomePanel {
       case 'ritual':
         if (typeof msg.name === 'string') await launchAios(msg.name);
         return;
+      case 'spawnAgent':
+        await vscode.commands.executeCommand('aios.spawnAgent');
+        return;
       case 'auth':
         if (['login', 'logout', 'status'].includes(msg.action)) await launchClaude(`auth ${msg.action}`);
         return;
@@ -92,7 +96,8 @@ export class HomePanel {
       operator: operatorName(),
       account: currentAccount(),
       model: modelLabel(currentModel()),
-      mode: currentMode() || 'default'
+      mode: currentMode() || 'default',
+      agents: discoverAgents().length
     });
   }
 
@@ -229,8 +234,8 @@ export class HomePanel {
 
     <section class="card">
       <p class="ctitle">Agents</p>
-      <span class="soon">Phase 3</span>
-      <p class="muted">Browse and spawn native-Claude workers from here.</p>
+      <button class="btn" id="spawnAgent">Spawn an agent <span class="val" id="vAgents">—</span></button>
+      <p class="muted">Pick an agent + task → native-Claude worker. Browse all in the Agents sidebar.</p>
     </section>
 
     <section class="card">
@@ -247,6 +252,7 @@ export class HomePanel {
   document.querySelectorAll('[data-ritual]').forEach((b) =>
     b.addEventListener('click', () => vscode.postMessage({ type: 'ritual', name: b.getAttribute('data-ritual') })));
 
+  document.getElementById('spawnAgent').addEventListener('click', () => vscode.postMessage({ type: 'spawnAgent' }));
   document.getElementById('cfgModel').addEventListener('click', () => vscode.postMessage({ type: 'pickModel' }));
   document.getElementById('cfgMode').addEventListener('click', () => vscode.postMessage({ type: 'pickMode' }));
   document.querySelectorAll('[data-auth]').forEach((b) =>
@@ -267,6 +273,7 @@ export class HomePanel {
       document.getElementById('vModel').textContent = msg.model || 'default';
       document.getElementById('vMode').textContent = msg.mode || 'default';
       document.getElementById('vAcct').textContent = msg.account || 'not signed in';
+      document.getElementById('vAgents').textContent = (msg.agents || 0) + ' available';
     } else if (msg.type === 'month'){
       renderMonth(msg.data);
     }

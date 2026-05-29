@@ -4,6 +4,12 @@ All notable changes to AIOS Glass are documented here. Format inspired by [Keep 
 
 ## [0.0.1] — Unreleased
 
+### Added — Phase 3: Agents
+- **Agents** sidebar view: discovers all agents at runtime from `agents/**` (bundles + company namespaces + custom), grouped + searchable. Zero hardcoded list.
+- **Spawn flow**: pick an agent (or click one in the tree) → enter an optional task → launches `spawn <name> "<task>"` via the zsh wrapper in the configured terminal.
+- Home **Agents card** wired: shows agent count + "Spawn an agent" button.
+- Frontmatter parser now also reads `name`.
+
 ### Added — Config card & polish
 - **Config card** on Home: shows signed-in account (`~/.claude.json`), default model (`~/.claude/settings.json`), and permission mode. Login / Logout / Status run `claude auth …`; Model picker writes the global default model; Mode picker sets the launch permission mode.
 - **`aiosGlass.terminalMode`** — `dedicated` (default) · `active` · `new` · `ask` (pick a terminal each time).

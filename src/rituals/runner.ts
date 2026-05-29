@@ -89,6 +89,14 @@ export async function launchClaude(subcommand: string): Promise<void> {
   terminal.sendText(`${claude} ${subcommand}`);
 }
 
+/** Spawn a named AIOS worker via the `spawn` zsh wrapper (with an optional task). */
+export async function launchSpawn(name: string, task?: string): Promise<void> {
+  const terminal = await getTerminal();
+  if (!terminal) return;
+  terminal.show(true);
+  terminal.sendText(`spawn ${name}${task && task.trim() ? ` ${shellQuote(task.trim())}` : ''}`);
+}
+
 /**
  * Low-level: run a slash command as native Claude's initial prompt.
  * No --permission-mode flag — Claude reads `permissions.defaultMode` from

@@ -114,6 +114,7 @@ function dirExists(p: string): boolean {
 }
 
 interface Frontmatter {
+  name?: string;
   description?: string;
   argumentHint?: string;
   tags: string[];
@@ -149,7 +150,8 @@ export function parseFrontmatter(content: string): Frontmatter {
     if (!kv) continue;
     const key = kv[1].toLowerCase();
     const value = stripQuotes(kv[2].trim());
-    if (key === 'description') fm.description = value;
+    if (key === 'name') fm.name = value;
+    else if (key === 'description') fm.description = value;
     else if (key === 'argument-hint') fm.argumentHint = value;
     else if (key === 'tags' && value) {
       // inline list form: tags: [a, b]

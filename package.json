@@ -48,6 +48,11 @@
           "id": "aios.rituals",
           "name": "Rituals",
           "icon": "media/aios.svg"
+        },
+        {
+          "id": "aios.agents",
+          "name": "Agents",
+          "icon": "media/aios.svg"
         }
       ]
     },
@@ -66,6 +71,15 @@
       {
         "command": "aios.runRitual",
         "title": "AIOS: Run Ritual"
+      },
+      {
+        "command": "aios.spawnAgent",
+        "title": "AIOS: Spawn Agent"
+      },
+      {
+        "command": "aios.refreshAgents",
+        "title": "AIOS: Refresh Agents",
+        "icon": "$(refresh)"
       },
       {
         "command": "aios.refreshRituals",
@@ -87,6 +101,16 @@
         {
           "command": "aios.refreshRituals",
           "when": "view == aios.rituals",
+          "group": "navigation@2"
+        },
+        {
+          "command": "aios.openHome",
+          "when": "view == aios.agents",
+          "group": "navigation@1"
+        },
+        {
+          "command": "aios.refreshAgents",
+          "when": "view == aios.agents",
           "group": "navigation@2"
         }
       ]
