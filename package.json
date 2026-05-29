@@ -58,6 +58,11 @@
           "id": "aios.capabilities",
           "name": "Capabilities",
           "icon": "media/aios.svg"
+        },
+        {
+          "id": "aios.spaces",
+          "name": "Spaces",
+          "icon": "media/aios.svg"
         }
       ]
     },
@@ -93,6 +98,23 @@
       {
         "command": "aios.refreshCapabilities",
         "title": "AIOS: Refresh Capabilities",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "aios.companyAction",
+        "title": "AIOS: Company Actions"
+      },
+      {
+        "command": "aios.collaborateAction",
+        "title": "AIOS: Collaborate Actions"
+      },
+      {
+        "command": "aios.updateFramework",
+        "title": "AIOS: Update Framework"
+      },
+      {
+        "command": "aios.refreshSpaces",
+        "title": "AIOS: Refresh Spaces",
         "icon": "$(refresh)"
       },
       {
@@ -135,6 +157,16 @@
         {
           "command": "aios.refreshCapabilities",
           "when": "view == aios.capabilities",
+          "group": "navigation@2"
+        },
+        {
+          "command": "aios.openHome",
+          "when": "view == aios.spaces",
+          "group": "navigation@1"
+        },
+        {
+          "command": "aios.refreshSpaces",
+          "when": "view == aios.spaces",
           "group": "navigation@2"
         }
       ]

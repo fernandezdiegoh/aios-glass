@@ -4,6 +4,11 @@ All notable changes to AIOS Glass are documented here. Format inspired by [Keep 
 
 ## [0.0.1] — Unreleased
 
+### Added — Phase 5: Spaces & Status
+- **Spaces** sidebar view: mounted companies (parsed from USER.md → Companies (mounted)) + collaboration spaces (`space-*` notes). Click a company → company-action picker; click a space → open its note.
+- Home **Spaces card** (args-as-forms): Companies picker (mount / sync / sync-all / status / invite / create — URLs and company names via input/pick) and Collaborate picker (add-project / status / new space / dry-run). No raw flags typed.
+- Home **Status card**: framework version from `.aios-update` (hash + synced date) + one-click `/aios:update`.
+
 ### Added — Phase 4: Capabilities
 - **Capabilities** sidebar view: Skills / MCPs / Plugins, each discovered at runtime (`skills/**/SKILL.md`, bundled `mcps/*`, `plugins/**/.claude-plugin/plugin.json`). Click a skill/MCP/plugin to open its doc (Markdown → preview, JSON → editor).
 - Home **Capabilities card**: shows `skills · MCPs · plugins` counts + opens the panel.

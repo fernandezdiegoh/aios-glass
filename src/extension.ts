@@ -8,22 +8,32 @@ import { spawnAgentFlow } from './agents/spawn';
 import { Agent } from './agents/agents';
 import { CapabilitiesProvider } from './capabilities/capabilitiesProvider';
 import { Capability } from './capabilities/capabilities';
+import { SpacesProvider } from './spaces/spacesProvider';
+import { companyAction, collaborateAction } from './spaces/spacesActions';
+import { launchAios } from './rituals/runner';
 
 export function activate(context: vscode.ExtensionContext): void {
   const rituals = new RitualsProvider();
   const agents = new AgentsProvider();
   const capabilities = new CapabilitiesProvider();
+  const spaces = new SpacesProvider();
 
   context.subscriptions.push(
     vscode.window.registerTreeDataProvider('aios.rituals', rituals),
     vscode.window.registerTreeDataProvider('aios.agents', agents),
     vscode.window.registerTreeDataProvider('aios.capabilities', capabilities),
+    vscode.window.registerTreeDataProvider('aios.spaces', spaces),
 
     vscode.commands.registerCommand('aios.openHome', () => HomePanel.createOrShow(context.extensionUri)),
 
     vscode.commands.registerCommand('aios.refreshRituals', () => rituals.refresh()),
     vscode.commands.registerCommand('aios.refreshAgents', () => agents.refresh()),
     vscode.commands.registerCommand('aios.refreshCapabilities', () => capabilities.refresh()),
+    vscode.commands.registerCommand('aios.refreshSpaces', () => spaces.refresh()),
+
+    vscode.commands.registerCommand('aios.companyAction', (name?: string) => companyAction(name)),
+    vscode.commands.registerCommand('aios.collaborateAction', () => collaborateAction()),
+    vscode.commands.registerCommand('aios.updateFramework', () => launchAios('update')),
 
     vscode.commands.registerCommand('aios.runRitual', (cmd: AiosCommand) => runRitual(cmd)),
     vscode.commands.registerCommand('aios.spawnAgent', (agent?: Agent) => spawnAgentFlow(agent)),
@@ -55,13 +65,14 @@ export function activate(context: vscode.ExtensionContext): void {
 
     // Reload the tree whenever the framework path changes.
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration('aiosGlass.frameworkPath')) { rituals.refresh(); agents.refresh(); capabilities.refresh(); }
+      if (e.affectsConfiguration('aiosGlass.frameworkPath')) { rituals.refresh(); agents.refresh(); capabilities.refresh(); spaces.refresh(); }
     })
   );
 
   rituals.refresh();
   agents.refresh();
   capabilities.refresh();
+  spaces.refresh();
 
   if (!resolveCommandsDir()) {
     void vscode.window.showWarningMessage(

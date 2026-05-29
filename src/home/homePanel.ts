@@ -4,6 +4,7 @@ import { operatorName } from './vault';
 import { launchAios, launchClaude } from '../rituals/runner';
 import { discoverAgents } from '../agents/agents';
 import { discoverCapabilities } from '../capabilities/capabilities';
+import { readCompanies, readFrameworkStatus } from '../spaces/spaces';
 import {
   currentAccount, currentMode, currentModel, modelLabel,
   MODEL_OPTIONS, MODE_OPTIONS, setGlobalModel, setMode
@@ -72,6 +73,15 @@ export class HomePanel {
       case 'openCapabilities':
         await vscode.commands.executeCommand('aios.capabilities.focus');
         return;
+      case 'companyAction':
+        await vscode.commands.executeCommand('aios.companyAction');
+        return;
+      case 'collaborateAction':
+        await vscode.commands.executeCommand('aios.collaborateAction');
+        return;
+      case 'updateFramework':
+        await vscode.commands.executeCommand('aios.updateFramework');
+        return;
       case 'auth':
         if (['login', 'logout', 'status'].includes(msg.action)) await launchClaude(`auth ${msg.action}`);
         return;
@@ -102,7 +112,9 @@ export class HomePanel {
       model: modelLabel(currentModel()),
       mode: currentMode() || 'default',
       agents: discoverAgents().length,
-      caps: (() => { const c = discoverCapabilities(); return { skills: c.skills.length, mcps: c.mcps.length, plugins: c.plugins.length }; })()
+      caps: (() => { const c = discoverCapabilities(); return { skills: c.skills.length, mcps: c.mcps.length, plugins: c.plugins.length }; })(),
+      companies: readCompanies().map((c) => ({ name: c.name, lastSync: c.lastSync })),
+      framework: readFrameworkStatus() ?? null
     });
   }
 
@@ -251,8 +263,15 @@ export class HomePanel {
 
     <section class="card">
       <p class="ctitle">Spaces</p>
-      <span class="soon">Phase 5</span>
-      <p class="muted">Companies &amp; collaboration spaces — mount, sync, invite.</p>
+      <button class="btn" id="companyAction">Companies <span class="val" id="vCompanies">—</span></button>
+      <button class="btn" id="collaborateAction">Collaboration spaces</button>
+      <p class="muted" id="companyList">mount · sync · invite · add-project</p>
+    </section>
+
+    <section class="card">
+      <p class="ctitle">Status</p>
+      <button class="btn" id="updateFramework">Update framework <span class="val" id="vFramework">—</span></button>
+      <p class="muted" id="frameworkLine">Pulls latest shared infrastructure via /aios:update.</p>
     </section>
   </div>
 
@@ -265,6 +284,9 @@ export class HomePanel {
 
   document.getElementById('spawnAgent').addEventListener('click', () => vscode.postMessage({ type: 'spawnAgent' }));
   document.getElementById('openCaps').addEventListener('click', () => vscode.postMessage({ type: 'openCapabilities' }));
+  document.getElementById('companyAction').addEventListener('click', () => vscode.postMessage({ type: 'companyAction' }));
+  document.getElementById('collaborateAction').addEventListener('click', () => vscode.postMessage({ type: 'collaborateAction' }));
+  document.getElementById('updateFramework').addEventListener('click', () => vscode.postMessage({ type: 'updateFramework' }));
   document.getElementById('cfgModel').addEventListener('click', () => vscode.postMessage({ type: 'pickModel' }));
   document.getElementById('cfgMode').addEventListener('click', () => vscode.postMessage({ type: 'pickMode' }));
   document.querySelectorAll('[data-auth]').forEach((b) =>
@@ -287,6 +309,12 @@ export class HomePanel {
       document.getElementById('vAcct').textContent = msg.account || 'not signed in';
       document.getElementById('vAgents').textContent = (msg.agents || 0) + ' available';
       var c = msg.caps || {}; document.getElementById('vCaps').textContent = (c.skills||0)+' · '+(c.mcps||0)+' · '+(c.plugins||0);
+      var co = msg.companies || [];
+      document.getElementById('vCompanies').textContent = co.length + ' mounted';
+      if (co.length) document.getElementById('companyList').textContent = co.map(function(x){return x.name;}).join(' · ');
+      var fw = msg.framework;
+      if (fw){ document.getElementById('vFramework').textContent = fw.hash || '—';
+        document.getElementById('frameworkLine').textContent = 'AIOS ' + (fw.hash||'?') + ' · synced ' + (fw.synced||'?') + ' · /aios:update'; }
     } else if (msg.type === 'month'){
       renderMonth(msg.data);
     }
