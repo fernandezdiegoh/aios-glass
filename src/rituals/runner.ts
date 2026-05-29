@@ -7,7 +7,7 @@ import * as path from 'path';
  * existing AIOS slash command via native Claude Code in an integrated
  * terminal. We trigger the engine; we don't reimplement it.
  */
-const TERMINAL_NAME = 'AIOS · Claude';
+const DEDICATED_NAME = 'AIOS · Claude';
 
 function frameworkRoot(): string | undefined {
   // The commands dir is <root>/plugins/aios/commands — walk back to <root>.
@@ -17,10 +17,40 @@ function frameworkRoot(): string | undefined {
   return configured ? expandHome(configured) : undefined;
 }
 
-function getTerminal(): vscode.Terminal {
-  const existing = vscode.window.terminals.find((t) => t.name === TERMINAL_NAME);
-  if (existing) return existing;
-  return vscode.window.createTerminal({ name: TERMINAL_NAME, cwd: frameworkRoot() });
+/**
+ * Resolve the terminal to run in, honoring `aiosGlass.terminalMode`:
+ * dedicated (reuse one named terminal) · active (current, else new) ·
+ * new (always fresh) · ask (pick existing or new each time).
+ */
+async function getTerminal(): Promise<vscode.Terminal | undefined> {
+  const mode = vscode.workspace.getConfiguration('aiosGlass').get<string>('terminalMode', 'dedicated');
+  const cwd = frameworkRoot();
+
+  switch (mode) {
+    case 'new':
+      return vscode.window.createTerminal({ name: DEDICATED_NAME, cwd });
+
+    case 'active':
+      return vscode.window.activeTerminal ?? vscode.window.createTerminal({ name: DEDICATED_NAME, cwd });
+
+    case 'ask': {
+      const NEW = '＋ New terminal';
+      const names = vscode.window.terminals.map((t) => t.name);
+      const choice = await vscode.window.showQuickPick([NEW, ...names], {
+        title: 'Run native Claude in…',
+        placeHolder: 'Pick a terminal'
+      });
+      if (choice === undefined) return undefined; // cancelled
+      if (choice === NEW) return vscode.window.createTerminal({ name: DEDICATED_NAME, cwd });
+      return vscode.window.terminals.find((t) => t.name === choice)
+        ?? vscode.window.createTerminal({ name: DEDICATED_NAME, cwd });
+    }
+
+    case 'dedicated':
+    default:
+      return vscode.window.terminals.find((t) => t.name === DEDICATED_NAME)
+        ?? vscode.window.createTerminal({ name: DEDICATED_NAME, cwd });
+  }
 }
 
 /**
@@ -42,20 +72,36 @@ export async function runRitual(command: AiosCommand): Promise<void> {
     if (arg.trim()) slash += ` ${arg.trim()}`;
   }
 
-  launchSlash(slash);
+  await launchSlash(slash);
 }
 
 /** Launch an /aios:<name> command directly (no arg prompt) — used by Home cards. */
-export function launchAios(name: string, args?: string): void {
-  launchSlash(`/aios:${name}${args ? ` ${args}` : ''}`);
+export async function launchAios(name: string, args?: string): Promise<void> {
+  await launchSlash(`/aios:${name}${args ? ` ${args}` : ''}`);
+}
+
+/** Run a bare claude subcommand (e.g. `auth login`) in the configured terminal. */
+export async function launchClaude(subcommand: string): Promise<void> {
+  const claude = claudeBin();
+  const terminal = await getTerminal();
+  if (!terminal) return;
+  terminal.show(true);
+  terminal.sendText(`${claude} ${subcommand}`);
 }
 
 /** Low-level: run a slash command as native Claude's initial prompt. */
-function launchSlash(slash: string): void {
-  const claude = vscode.workspace.getConfiguration('aiosGlass').get<string>('claudeCommand', 'claude') || 'claude';
-  const terminal = getTerminal();
+async function launchSlash(slash: string): Promise<void> {
+  const claude = claudeBin();
+  const mode = vscode.workspace.getConfiguration('aiosGlass').get<string>('permissionMode', '');
+  const flag = mode ? ` --permission-mode ${mode}` : '';
+  const terminal = await getTerminal();
+  if (!terminal) return;
   terminal.show(true);
-  terminal.sendText(`${claude} ${shellQuote(slash)}`);
+  terminal.sendText(`${claude}${flag} ${shellQuote(slash)}`);
+}
+
+function claudeBin(): string {
+  return vscode.workspace.getConfiguration('aiosGlass').get<string>('claudeCommand', 'claude') || 'claude';
 }
 
 function shellQuote(s: string): string {

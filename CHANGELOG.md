@@ -4,6 +4,12 @@ All notable changes to AIOS Glass are documented here. Format inspired by [Keep 
 
 ## [0.0.1] — Unreleased
 
+### Added — Config card & polish
+- **Config card** on Home: shows signed-in account (`~/.claude.json`), default model (`~/.claude/settings.json`), and permission mode. Login / Logout / Status run `claude auth …`; Model picker writes the global default model; Mode picker sets the launch permission mode.
+- **`aiosGlass.terminalMode`** — `dedicated` (default) · `active` · `new` · `ask` (pick a terminal each time).
+- **`aiosGlass.permissionMode`** — when set, Glass appends `--permission-mode` to native-Claude launches.
+- Brand polish: real The-AIOS logo mark (activity-bar icon, marketplace icon, Home header); tightened calendar density.
+
 ### Added — Phase 2: AIOS Home dashboard
 - **AIOS Home** webview panel (`aios.openHome`, home button in the Rituals title bar) — a branded, app-like dashboard that opens in the editor area. The product's front door.
 - **Calendar card** (live): Monday-first month grid reading `vault/01 - calendar/{YYYY-MM}/`, dots on days with daily notes, today highlighted, month nav, click-a-day → open or create the daily note. Excludes weekly `-plan`/`-summary` files.

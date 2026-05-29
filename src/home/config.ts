@@ -1,0 +1,86 @@
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import * as vscode from 'vscode';
+
+/**
+ * Read/write Claude Code's own global configuration. Glass surfaces these as
+ * a Config card; the source of truth stays in Claude's files (`~/.claude.json`
+ * for the signed-in account, `~/.claude/settings.json` for the default model).
+ */
+
+const globalSettingsPath = (): string => path.join(os.homedir(), '.claude', 'settings.json');
+const claudeJsonPath = (): string => path.join(os.homedir(), '.claude.json');
+
+export interface ModelOption {
+  label: string;
+  value: string;
+}
+
+/** Curated model choices (latest Claude family) + a clear-to-default option. */
+export const MODEL_OPTIONS: ModelOption[] = [
+  { label: 'Opus 4.8 — 1M context', value: 'claude-opus-4-8[1m]' },
+  { label: 'Opus 4.8', value: 'claude-opus-4-8' },
+  { label: 'Sonnet 4.6', value: 'claude-sonnet-4-6' },
+  { label: 'Haiku 4.5', value: 'claude-haiku-4-5' },
+  { label: 'Default (clear the override)', value: '' }
+];
+
+export const MODE_OPTIONS = ['', 'default', 'acceptEdits', 'plan', 'auto', 'bypassPermissions'];
+
+export function currentAccount(): string {
+  try {
+    const json = JSON.parse(fs.readFileSync(claudeJsonPath(), 'utf8'));
+    return json?.oauthAccount?.emailAddress ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function currentModel(): string {
+  try {
+    const json = JSON.parse(fs.readFileSync(globalSettingsPath(), 'utf8'));
+    return typeof json?.model === 'string' ? json.model : '';
+  } catch {
+    return '';
+  }
+}
+
+export function currentMode(): string {
+  return vscode.workspace.getConfiguration('aiosGlass').get<string>('permissionMode', '') || '';
+}
+
+/** Pretty label for a model value (falls back to the raw value). */
+export function modelLabel(value: string): string {
+  if (!value) return 'default';
+  return MODEL_OPTIONS.find((m) => m.value === value)?.label ?? value;
+}
+
+/**
+ * Set (or clear) the default model in `~/.claude/settings.json`. Preserves
+ * the rest of the file; creates a minimal file if absent.
+ */
+export async function setGlobalModel(value: string): Promise<void> {
+  const p = globalSettingsPath();
+  let json: Record<string, unknown> = {};
+  try {
+    json = JSON.parse(fs.readFileSync(p, 'utf8'));
+  } catch {
+    // missing or unparseable — start fresh (rare; settings.json is usually present)
+  }
+  if (value) json.model = value;
+  else delete json.model;
+
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, JSON.stringify(json, null, 2) + '\n', 'utf8');
+  void vscode.window.showInformationMessage(
+    value ? `AIOS Glass: default model set to ${modelLabel(value)}.` : 'AIOS Glass: model override cleared.'
+  );
+}
+
+/** Persist the Glass permission-mode launch preference. */
+export async function setMode(value: string): Promise<void> {
+  await vscode.workspace
+    .getConfiguration('aiosGlass')
+    .update('permissionMode', value, vscode.ConfigurationTarget.Global);
+}

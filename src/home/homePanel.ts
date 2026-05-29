@@ -1,7 +1,11 @@
 import * as vscode from 'vscode';
 import { getMonthData, openDailyNote } from './calendar';
 import { operatorName } from './vault';
-import { launchAios } from '../rituals/runner';
+import { launchAios, launchClaude } from '../rituals/runner';
+import {
+  currentAccount, currentMode, currentModel, modelLabel,
+  MODEL_OPTIONS, MODE_OPTIONS, setGlobalModel, setMode
+} from './config';
 
 /**
  * The AIOS Home dashboard — a branded webview panel (editor tab) that is the
@@ -47,7 +51,7 @@ export class HomePanel {
     switch (msg?.type) {
       case 'ready': {
         const now = new Date();
-        this.post({ type: 'state', operator: operatorName() });
+        this.postState();
         this.post({ type: 'month', data: getMonthData(now.getFullYear(), now.getMonth() + 1) });
         return;
       }
@@ -58,9 +62,38 @@ export class HomePanel {
         if (typeof msg.date === 'string') await openDailyNote(msg.date, { forceEditor: !!msg.edit });
         return;
       case 'ritual':
-        if (typeof msg.name === 'string') launchAios(msg.name);
+        if (typeof msg.name === 'string') await launchAios(msg.name);
         return;
+      case 'auth':
+        if (['login', 'logout', 'status'].includes(msg.action)) await launchClaude(`auth ${msg.action}`);
+        return;
+      case 'pickModel': {
+        const pick = await vscode.window.showQuickPick(
+          MODEL_OPTIONS.map((m) => ({ label: m.label, value: m.value })),
+          { title: 'Default model (writes ~/.claude/settings.json)', placeHolder: 'Pick the global default model' }
+        );
+        if (pick) { await setGlobalModel(pick.value); this.postState(); }
+        return;
+      }
+      case 'pickMode': {
+        const pick = await vscode.window.showQuickPick(
+          MODE_OPTIONS.map((m) => ({ label: m || 'Claude default (no flag)', value: m })),
+          { title: 'Permission mode for launches', placeHolder: 'How Glass launches native Claude' }
+        );
+        if (pick) { await setMode(pick.value); this.postState(); }
+        return;
+      }
     }
+  }
+
+  private postState(): void {
+    this.post({
+      type: 'state',
+      operator: operatorName(),
+      account: currentAccount(),
+      model: modelLabel(currentModel()),
+      mode: currentMode() || 'default'
+    });
   }
 
   private post(message: unknown): void {
@@ -97,7 +130,7 @@ export class HomePanel {
   *{box-sizing:border-box}
   body{
     margin:0; background:var(--canvas); color:var(--ink); font-family:var(--font);
-    padding:36px clamp(20px,5vw,64px); line-height:1.6;
+    padding:30px clamp(20px,5vw,56px); line-height:1.6;
     -webkit-font-smoothing:antialiased; font-feature-settings:"cv11","ss01","ss03";
   }
   ::selection{background:var(--accent); color:var(--canvas)}
@@ -108,7 +141,16 @@ export class HomePanel {
     letter-spacing:-.022em; line-height:1.12; margin:0}
   .greet{color:var(--muted); font-size:14px; padding-bottom:4px}
   .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:18px; align-items:start}
-  .card{background:var(--surface-1); border:1px solid var(--line); border-radius:16px; padding:20px}
+  .card{background:var(--surface-1); border:1px solid var(--line); border-radius:16px; padding:18px}
+  .mark{display:inline-block; vertical-align:-1px; margin-right:2px}
+  .mark .o{stroke:var(--accent)} .mark .i{fill:var(--accent)}
+  .btn .val{float:right; color:var(--accent); font-family:var(--mono); font-size:12px}
+  .authrow{display:flex; gap:8px; margin-top:12px}
+  .mini{flex:1; background:var(--surface-2); color:var(--muted); border:1px solid var(--line);
+    border-radius:8px; padding:7px 0; font-size:12px; cursor:pointer; font-family:var(--font); transition:border-color .15s,color .15s}
+  .mini:hover{border-color:var(--accent-line); color:var(--ink)}
+  .acct{margin-top:12px; font-size:12px; color:var(--subtle)}
+  .acct b{color:var(--muted); font-weight:500}
   .card.span2{grid-column:span 2}
   @media(max-width:720px){.card.span2{grid-column:span 1}}
   .ctitle{font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.14em; color:var(--subtle);
@@ -131,9 +173,9 @@ export class HomePanel {
   .nav:hover{border-color:var(--accent-line);color:var(--accent)}
   table{width:100%; border-collapse:collapse}
   th{font-size:11px; font-weight:600; color:var(--subtle); padding:6px 0; text-transform:uppercase; letter-spacing:.06em}
-  td{text-align:center; padding:2px}
-  .cell{position:relative; aspect-ratio:1/1; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    border-radius:10px; font-size:13px; color:var(--ink); cursor:pointer; border:1px solid transparent}
+  td{text-align:center; padding:1px}
+  .cell{position:relative; min-height:34px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    border-radius:8px; font-size:13px; color:var(--ink); cursor:pointer; border:1px solid transparent}
   .cell.empty{cursor:default}
   .cell.has:hover,.cell.day:hover{background:var(--surface-2); border-color:var(--line)}
   .cell.today{border-color:var(--accent-line); background:var(--accent-glow); color:var(--accent); font-weight:600}
@@ -144,7 +186,7 @@ export class HomePanel {
 <body>
   <header>
     <div class="brand">
-      <p class="eyebrow"><span class="accent">●</span> AIOS GLASS</p>
+      <p class="eyebrow"><span class="mark"><svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true"><rect class="o" x="1" y="1" width="16" height="16" rx="2" fill="none" stroke-width="1.6"/><rect class="i" x="9" y="2" width="6" height="6" rx="1"/></svg></span> AIOS GLASS</p>
       <h1>Home</h1>
     </div>
     <div class="greet" id="greet"></div>
@@ -156,6 +198,18 @@ export class HomePanel {
       <button class="btn" data-ritual="today">Plan my day <span class="k">/aios:today</span></button>
       <button class="btn" data-ritual="close-day">Close the day <span class="k">/aios:close-day</span></button>
       <button class="btn" data-ritual="close-session">Close session <span class="k">/aios:close-session</span></button>
+    </section>
+
+    <section class="card">
+      <p class="ctitle">Config</p>
+      <button class="btn" id="cfgModel">Model <span class="val" id="vModel">—</span></button>
+      <button class="btn" id="cfgMode">Permission mode <span class="val" id="vMode">—</span></button>
+      <div class="acct">Account: <b id="vAcct">—</b></div>
+      <div class="authrow">
+        <button class="mini" data-auth="login">Login</button>
+        <button class="mini" data-auth="logout">Logout</button>
+        <button class="mini" data-auth="status">Status</button>
+      </div>
     </section>
 
     <section class="card span2">
@@ -192,6 +246,11 @@ export class HomePanel {
   document.querySelectorAll('[data-ritual]').forEach((b) =>
     b.addEventListener('click', () => vscode.postMessage({ type: 'ritual', name: b.getAttribute('data-ritual') })));
 
+  document.getElementById('cfgModel').addEventListener('click', () => vscode.postMessage({ type: 'pickModel' }));
+  document.getElementById('cfgMode').addEventListener('click', () => vscode.postMessage({ type: 'pickMode' }));
+  document.querySelectorAll('[data-auth]').forEach((b) =>
+    b.addEventListener('click', () => vscode.postMessage({ type: 'auth', action: b.getAttribute('data-auth') })));
+
   document.getElementById('prev').addEventListener('click', () => step(-1));
   document.getElementById('next').addEventListener('click', () => step(1));
   function step(d){
@@ -204,6 +263,9 @@ export class HomePanel {
     const msg = e.data;
     if (msg.type === 'state'){
       document.getElementById('greet').textContent = msg.operator ? ('buenas, ' + msg.operator) : '';
+      document.getElementById('vModel').textContent = msg.model || 'default';
+      document.getElementById('vMode').textContent = msg.mode || 'default';
+      document.getElementById('vAcct').textContent = msg.account || 'not signed in';
     } else if (msg.type === 'month'){
       renderMonth(msg.data);
     }

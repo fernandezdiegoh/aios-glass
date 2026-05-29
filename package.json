@@ -24,6 +24,7 @@
     "pkm",
     "antigravity"
   ],
+  "icon": "media/icon.png",
   "extensionDependencies": [
     "foam.foam-vscode"
   ],
@@ -113,6 +114,32 @@
           ],
           "default": "preview",
           "markdownDescription": "How clicking a day in the Calendar opens its note. ⌘/Ctrl-click always opens the source editor; newly-created notes always open in the editor."
+        },
+        "aiosGlass.terminalMode": {
+          "type": "string",
+          "enum": ["dedicated", "active", "new", "ask"],
+          "enumDescriptions": [
+            "Reuse a single dedicated 'AIOS · Claude' terminal (create it if absent)",
+            "Run in the currently active terminal if one exists, else create one",
+            "Always open a fresh terminal",
+            "Ask each time which terminal to use (existing ones or a new one)"
+          ],
+          "default": "dedicated",
+          "markdownDescription": "Where rituals/actions run native Claude."
+        },
+        "aiosGlass.permissionMode": {
+          "type": "string",
+          "enum": ["", "default", "acceptEdits", "plan", "auto", "bypassPermissions"],
+          "enumDescriptions": [
+            "Don't pass a permission mode (use Claude's own default)",
+            "default",
+            "acceptEdits",
+            "plan",
+            "auto",
+            "bypassPermissions"
+          ],
+          "default": "",
+          "markdownDescription": "If set, AIOS Glass appends `--permission-mode <mode>` when launching native Claude for rituals/actions. Set via AIOS Home → Config."
         }
       }
     }
