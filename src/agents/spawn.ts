@@ -53,8 +53,8 @@ const ANIMAL = ['otter', 'falcon', 'lynx', 'heron', 'ibex', 'marlin', 'quokka', 
 export async function spawnWorker(): Promise<void> {
   const raw = await vscode.window.showInputBox({
     title: 'Spawn a session',
-    prompt: 'Name (optional, kebab-case). An agent name (e.g. lawyer) loads that agent; anything else (e.g. feat-glass-menu) starts a fresh named session. Blank → random handle.',
-    placeHolder: 'feat-glass-menu  ·  or an agent: lawyer, deck-builder…',
+    prompt: 'Name (optional, kebab-case). An agent name (e.g. lawyer) loads that agent; anything else (e.g. feat-checkout) starts a fresh named session. Blank → random handle.',
+    placeHolder: 'feat-checkout  ·  or an agent: lawyer, deck-builder…',
     ignoreFocusOut: true,
     validateInput: (v) => {
       const t = v.trim();

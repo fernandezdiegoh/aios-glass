@@ -262,39 +262,23 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     </div>
 
     <div class="col">
-      <section class="card hero">
-        <p class="ctitle">Frequent tasks</p>
-        <button class="btn" data-task="email" title="Spawn the email-drafter agent">Draft an email</button>
-        <button class="btn" data-task="post" title="Spawn the content-writer agent (LinkedIn / X / Substack)">Write a post</button>
-        <button class="btn" data-task="deck" title="Spawn the deck-builder agent">Create a deck</button>
-        <button class="btn" data-task="research" title="Spawn the market-researcher agent for a deep dive">Deep research</button>
-        <button class="btn" data-task="meeting" title="Spawn the meeting-prepper agent">Prep a meeting</button>
-        <button class="btn" data-task="clarity" title="Think a decision through with the decision-journaler">Get clarity</button>
-        <button class="btn" data-task="ingest" title="Turn a URL / file / transcript into structured vault context (/aios:ingest)">Ingest something <span class="k">underused ⚡</span></button>
-        <button class="btn" data-task="infographic" title="Turn a doc or an /ingest reflection into a shareable infographic">Make an infographic</button>
-        <p class="muted">Say what you want done — Glass picks the right agent, command, or skill.</p>
-      </section>
-
       <section class="card">
         <p class="ctitle">Quick</p>
+        <button class="btn" id="frequentMenu" title="Your frequent tasks — pick one to run, or add / remove your own">Frequent tasks <span class="k">menu</span></button>
         <button class="btn" id="browseAgents" title="Browse and spawn any bundled or custom agent">Launch an agent <span class="val" id="vAgents">—</span></button>
         <button class="btn" id="skillsPicker" title="Browse and load any registered skill">Load a skill <span class="val" id="vSkills">—</span></button>
         <button class="btn" id="cmdPicker" title="Browse and run any /aios: command">Run a command <span class="val" id="vCommands">—</span></button>
-        <button class="btn" id="spawnWorker" title="Spawn a session you name (e.g. feat-glass-menu) — or leave the name blank for a random handle — with an optional task">Spawn a session <span class="k">name it</span></button>
+        <button class="btn" id="spawnWorker" title="Spawn a session you name (e.g. feat-checkout) — or leave the name blank for a random handle — with an optional task">Spawn a session <span class="k">name · task</span></button>
+        <button class="btn" id="goWithAgents" title="Spawn the agents your latest daily note suggests under “Agents can handle”">Go with agents <span class="k">from today's note</span></button>
 
         <p class="ctitle">Agents running</p>
         <button class="btn" id="manageAgents">Running <span class="val" id="vRunning">0</span></button>
         <div class="runlist" id="runningList"></div>
-        <button class="btn" id="goWithAgents" title="Spawn the agents your latest daily note suggests under “Agents can handle”">Go with agents <span class="k">from today's note</span></button>
 
         <p class="ctitle">Spaces</p>
         <button class="btn" id="companyAction">Companies <span class="val" id="vCompanies">—</span></button>
         <button class="btn" id="collaborateAction">Collaboration <span class="val" id="vCollab">—</span></button>
-      </section>
-
-      <section class="card">
-        <p class="ctitle">Projects</p>
-        <button class="btn" id="browseProjects">What's in flight <span class="val" id="vProjects">—</span></button>
+        <button class="btn" id="browseProjects" title="Your active projects (from projects/_index)">Projects <span class="val" id="vProjects">—</span></button>
       </section>
     </div>
 
@@ -332,10 +316,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   document.querySelectorAll('[data-create]').forEach((b) =>
     b.addEventListener('click', () => run('aios.createCustom', b.getAttribute('data-create'))));
 
-  // Frequent tasks (intent-first verbs → mechanism).
-  document.querySelectorAll('[data-task]').forEach((b) =>
-    b.addEventListener('click', () => run('aios.frequentTask', b.getAttribute('data-task'))));
-
+  document.getElementById('frequentMenu').addEventListener('click', () => run('aios.frequentMenu'));
   document.getElementById('onboard').addEventListener('click', () => run('aios.onboarding'));
   document.getElementById('goWithAgents').addEventListener('click', () => run('aios.goWithAgents'));
 

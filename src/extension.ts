@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
 import { runRitual, launchAios, runRitualPicker, launchResume, launchKill, revealAgentTerminal, launchPrimary, launchSpawn } from './rituals/runner';
-import { runFrequentTask } from './tasks/frequent';
+import { runFrequentTask, openFrequentMenu, initFrequentTasks } from './tasks/frequent';
 import { goWithAgents } from './tasks/goWithAgents';
 import { primaryName, contextDir, ContextKind } from './home/vault';
 import { AiosCommand, resolveCommandsDir } from './aios/commands';
@@ -27,6 +27,7 @@ const DOC_FILES: Record<string, string> = {
 
 export function activate(context: vscode.ExtensionContext): void {
   const home = new HomeViewProvider(context.extensionUri);
+  initFrequentTasks(context); // wire frequent-tasks persistence (globalState)
 
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(HomeViewProvider.viewId, home, {
@@ -106,7 +107,8 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('aios.launchPrimary', () => launchPrimary(primaryName())),
     vscode.commands.registerCommand('aios.resume', () => launchResume()),
 
-    // Frequent tasks (intent-first): route a verb to its mechanism.
+    // Frequent tasks (intent-first): the editable menu, + direct run by id.
+    vscode.commands.registerCommand('aios.frequentMenu', () => openFrequentMenu()),
     vscode.commands.registerCommand('aios.frequentTask', (id?: string) => {
       if (typeof id === 'string') return runFrequentTask(id);
     }),
