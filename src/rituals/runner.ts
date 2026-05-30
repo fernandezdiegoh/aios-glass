@@ -63,12 +63,52 @@ async function pickTarget(): Promise<{ terminal: vscode.Terminal; isNew: boolean
   return { terminal: vscode.window.terminals.find((t) => t.name === choice) ?? newTerminal(), isNew: true };
 }
 
-/** Run a slash command in-session: full `claude` launch in a new terminal, bare slash into an existing one. */
+/**
+ * Run a slash command in-session. A new terminal (or an existing one with no
+ * live Claude) launches `claude "/slash"`; an existing terminal that already
+ * has a Claude session gets the bare `/slash` typed into it. We detect a live
+ * Claude by scanning the terminal's shell process tree.
+ */
 async function runInSession(slash: string): Promise<void> {
   const target = await pickTarget();
   if (!target) return;
   target.terminal.show(true);
-  target.terminal.sendText(target.isNew ? `${claudeBin()}${rcFlag()} ${shellQuote(slash)}` : slash);
+  const hasClaude = target.isNew ? false : await terminalHasClaude(target.terminal);
+  target.terminal.sendText(hasClaude ? slash : `${claudeBin()}${rcFlag()} ${shellQuote(slash)}`);
+}
+
+/** True if a `claude` process is a descendant of the terminal's shell. */
+async function terminalHasClaude(terminal: vscode.Terminal): Promise<boolean> {
+  const shellPid = await terminal.processId;
+  if (!shellPid) return false;
+  return new Promise((resolve) => {
+    execFile('ps', ['-axo', 'pid=,ppid=,command='], { timeout: 5000, maxBuffer: 8 * 1024 * 1024 }, (err, stdout) => {
+      if (err || !stdout) return resolve(false);
+      const childrenOf = new Map<number, number[]>();
+      const exeOf = new Map<number, string>();
+      for (const line of stdout.split('\n')) {
+        const m = line.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/);
+        if (!m) continue;
+        const pid = Number(m[1]);
+        const ppid = Number(m[2]);
+        exeOf.set(pid, m[3].split(/\s+/)[0]);
+        if (!childrenOf.has(ppid)) childrenOf.set(ppid, []);
+        childrenOf.get(ppid)!.push(pid);
+      }
+      const stack = [shellPid];
+      const seen = new Set<number>();
+      while (stack.length) {
+        const cur = stack.pop()!;
+        if (seen.has(cur)) continue;
+        seen.add(cur);
+        for (const child of childrenOf.get(cur) ?? []) {
+          if (path.basename(exeOf.get(child) ?? '') === 'claude') return resolve(true);
+          stack.push(child);
+        }
+      }
+      resolve(false);
+    });
+  });
 }
 
 /** Run a full shell command line in a fresh terminal (always-new actions). */
