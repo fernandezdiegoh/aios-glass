@@ -8,6 +8,7 @@ import { listRunningAgents } from '../agents/running';
 import { discoverSkills } from '../capabilities/capabilities';
 import { discoverCommands } from '../aios/commands';
 import { countAgentSuggestions } from '../tasks/goWithAgents';
+import { recentLearnings, closeLoopNeeded, observedDirPath } from '../insights/insights';
 import { readCompanies, readCollabSpaces, readFrameworkStatus, checkForUpdates } from '../spaces/spaces';
 import { currentTerminalMode } from './config';
 
@@ -62,6 +63,15 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       watcher.onDidCreate(onNote);
       watcher.onDidDelete(onNote);
       webviewView.onDidDispose(() => watcher.dispose());
+    }
+    // Refresh "What Claude's learned" when observed-context files change.
+    const obs = observedDirPath();
+    if (obs) {
+      const ow = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(obs), '*.md'));
+      const onObs = () => this.postState();
+      ow.onDidChange(onObs);
+      ow.onDidCreate(onObs);
+      webviewView.onDidDispose(() => ow.dispose());
     }
   }
 
@@ -132,7 +142,9 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       declared: countNotes('declared'),
       observed: countNotes('observed'),
       projects: countNotes('projects'),
-      goAgents: countAgentSuggestions()
+      goAgents: countAgentSuggestions(),
+      learnings: recentLearnings(4),
+      closeLoop: closeLoopNeeded()
     });
   }
 
@@ -207,6 +219,16 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   body.compact .muted{margin-top:5px; font-size:11.5px}
   body.compact .runitem{padding:2px 6px}
   .cog.active{color:var(--accent)}
+  .nudge{display:block; width:100%; text-align:left; background:color-mix(in srgb, var(--accent) 14%, var(--surface-1)); border:1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); color:var(--ink); border-radius:12px; padding:11px 14px; font-size:13.5px; cursor:pointer; margin-bottom:16px; font-family:var(--font)}
+  .nudge:hover{background:color-mix(in srgb, var(--accent) 22%, var(--surface-1))}
+  .learnlist{display:flex; flex-direction:column; gap:5px}
+  .learnitem{display:flex; align-items:baseline; gap:7px; font-size:12.5px; cursor:pointer; padding:3px 5px; border-radius:6px}
+  .learnitem:hover{background:var(--surface-2)}
+  .learnitem .lsrc{flex:0 0 auto; font-size:9.5px; text-transform:uppercase; letter-spacing:.06em; font-family:var(--mono); color:var(--subtle); border:1px solid var(--line); border-radius:4px; padding:1px 4px}
+  .learnitem .lsrc.growth{color:#3ec77a; border-color:color-mix(in srgb,#3ec77a 40%,var(--line))}
+  .learnitem .lsrc.rule{color:#f5a623; border-color:color-mix(in srgb,#f5a623 40%,var(--line))}
+  .learnitem .ltitle{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink)}
+  .learnitem .ldate{flex:0 0 auto; font-size:10.5px; color:var(--muted); font-family:var(--mono)}
   .btn:hover{border-color:var(--accent-line); background:var(--surface-3)}
   .btn .k{color:var(--subtle); font-size:12px; margin-left:6px; font-family:var(--mono)}
   .btn .val{float:right; color:var(--accent); font-family:var(--mono); font-size:12px}
@@ -281,6 +303,8 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     </div>
   </header>
 
+  <button class="nudge" id="closeNudge" style="display:none" title="Run /aios:close-day in your primary session">🌙 Close the day — capture what compounded before it's lost</button>
+
   <div class="cols">
     <div class="col">
       <div class="launch">
@@ -348,6 +372,12 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <button class="btn" id="browseObserved">Observed <span class="val" id="vObserved">—</span></button>
         <p class="muted">Declared = what you've told Claude · Observed = what Claude has learned.</p>
       </section>
+
+      <section class="card">
+        <p class="ctitle">What Claude's learned <span class="sub">lately</span></p>
+        <div class="learnlist" id="learnList"></div>
+        <p class="muted" id="learnHint">Your second brain, getting smarter — click to read.</p>
+      </section>
     </div>
   </div>
 
@@ -379,6 +409,11 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
 
   document.getElementById('frequentMenu').addEventListener('click', () => run('aios.frequentMenu'));
   document.getElementById('onboard').addEventListener('click', () => run('aios.onboarding'));
+  document.getElementById('closeNudge').addEventListener('click', () => vscode.postMessage({ type: 'ritual', name: 'close-day' }));
+  document.getElementById('learnList').addEventListener('click', (ev) => {
+    const it = ev.target.closest('.learnitem');
+    if (it && it.getAttribute('data-file')) run('aios.openLearning', it.getAttribute('data-file'));
+  });
   document.getElementById('goWithAgents').addEventListener('click', () => run('aios.goWithAgents'));
 
   // Click (or Enter) a running-session row → reveal its terminal. Delegated so
@@ -454,6 +489,14 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       const ga = msg.goAgents || 0;
       document.getElementById('vGoAgents').textContent = ga + '';
       document.getElementById('goWithAgents').classList.toggle('dim', ga === 0);
+      const ll = msg.learnings || [];
+      document.getElementById('learnList').innerHTML = ll.map((x) => {
+        const t = (x.title || '').replace(/</g,'&lt;');
+        return '<div class="learnitem" data-file="' + (x.file||'') + '" title="' + x.source + ' · ' + x.date + ' — click to read">'
+          + '<span class="lsrc ' + x.source + '">' + x.source + '</span><span class="ltitle">' + t + '</span><span class="ldate">' + (x.date||'').slice(5) + '</span></div>';
+      }).join('');
+      document.getElementById('learnHint').style.display = ll.length ? '' : 'none';
+      document.getElementById('closeNudge').style.display = msg.closeLoop ? '' : 'none';
     } else if (msg.type === 'running'){
       const r = msg.running || [];
       const v = document.getElementById('vRunning'); v.textContent = r.length + '';
