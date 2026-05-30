@@ -223,7 +223,7 @@ export class HomePanel {
           <button class="nav" id="next" aria-label="Next month">›</button>
         </div>
         <table><thead><tr id="dow"></tr></thead><tbody id="cal"></tbody></table>
-        <p class="muted">Click to read · ⌘/Ctrl-click to edit.</p>
+        <p class="muted">Click to read · ⌘-click to edit.</p>
       </section>
     </div>
 
@@ -267,7 +267,7 @@ export class HomePanel {
         <p class="ctitle">Personalizations</p>
         <button class="btn" data-doc="intent">Intent &amp; autonomy <span class="k">INTENT.md</span></button>
         <button class="btn" data-doc="user">Your config <span class="k">USER.md</span></button>
-        <p class="muted">Click to read · ⌘/Ctrl-click to edit.</p>
+        <p class="muted">Click to read · ⌘-click to edit.</p>
       </section>
 
       <section class="card">
