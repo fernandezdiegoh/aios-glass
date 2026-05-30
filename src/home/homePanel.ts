@@ -226,12 +226,6 @@ export class HomePanel {
         <table><thead><tr id="dow"></tr></thead><tbody id="cal"></tbody></table>
         <p class="muted">Click to read · ⌘/Ctrl-click to edit.</p>
       </section>
-
-      <section class="card">
-        <p class="ctitle">Terminal</p>
-        <button class="btn" id="terminalMode">Control <span class="val" id="vTerminal">ask</span></button>
-        <p class="muted">ask = pick a terminal each run · active = use the focused one. Agents, workers &amp; resume always open a new terminal.</p>
-      </section>
     </div>
 
     <div class="col">
@@ -274,6 +268,11 @@ export class HomePanel {
         <p class="ctitle">Personalizations</p>
         <button class="btn" data-doc="intent">Intent &amp; autonomy <span class="k">INTENT.md</span></button>
         <button class="btn" data-doc="user">Your config <span class="k">USER.md</span></button>
+      </section>
+
+      <section class="card">
+        <p class="ctitle">Terminal Control</p>
+        <button class="btn" id="terminalMode"><span id="vTerminal">Ask</span></button>
       </section>
     </div>
   </div>
@@ -321,7 +320,7 @@ export class HomePanel {
       document.getElementById('vCollab').textContent = cl.length + '';
       const names = co.map(x => x.name).concat(cl.map(x => x.name));
       if (names.length) document.getElementById('spacesList').textContent = names.join(' · ');
-      document.getElementById('vTerminal').textContent = msg.terminalMode || 'ask';
+      var tm = msg.terminalMode || 'ask'; document.getElementById('vTerminal').textContent = tm.charAt(0).toUpperCase() + tm.slice(1);
     } else if (msg.type === 'running'){
       const r = msg.running || [];
       const v = document.getElementById('vRunning'); v.textContent = r.length + '';
