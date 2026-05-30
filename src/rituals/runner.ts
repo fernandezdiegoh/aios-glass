@@ -191,53 +191,54 @@ export async function launchKill(name: string): Promise<void> {
   runNew(`spawn-kill ${name}`);
 }
 
+/** pid → ppid map from `ps`, for walking the process tree. */
+function getPpidMap(): Promise<Map<number, number>> {
+  return new Promise((resolve) => {
+    execFile('ps', ['-axo', 'pid=,ppid='], { maxBuffer: 8 * 1024 * 1024, timeout: 5000 }, (err, out) => {
+      const m = new Map<number, number>();
+      if (!err && out) {
+        for (const line of out.split('\n')) {
+          const mm = line.trim().match(/^(\d+)\s+(\d+)$/);
+          if (mm) m.set(Number(mm[1]), Number(mm[2]));
+        }
+      }
+      resolve(m);
+    });
+  });
+}
+
 /**
- * Reveal a running worker's terminal. Order:
- *  1. An integrated terminal in THIS window named after the agent → show it.
- *  2. (macOS) Focus the exact Terminal.app tab by the process's TTY (reliable —
- *     the window title rarely matches the agent name).
- *  3. Fallback: activate Terminal.app.
+ * Reveal a running worker's integrated terminal. Matches by PROCESS TREE
+ * (rename-proof): finds the integrated terminal whose shell is an ancestor of
+ * the agent's claude PID. (Renaming a tab doesn't update VS Code's
+ * `terminal.name`, so name-matching misses spawned workers.)
  */
 export async function revealAgentTerminal(name: string, pid?: number): Promise<void> {
-  const integrated = vscode.window.terminals.find((t) => t.name === name || t.name.includes(name));
-  if (integrated) {
-    integrated.show(false);
-    return;
-  }
-  if (process.platform !== 'darwin') {
-    void vscode.window.showInformationMessage(`AIOS Glass: "${name}" isn't an integrated terminal in this window (external reveal is macOS-only).`);
-    return;
-  }
-  if (!pid) {
-    execFile('osascript', ['-e', 'tell application "Terminal" to activate'], () => {});
-    return;
-  }
-  // Resolve the process's TTY, then focus the Terminal tab that owns it.
-  execFile('ps', ['-o', 'tty=', '-p', String(pid)], (err, stdout) => {
-    const raw = (stdout || '').trim();
-    if (err || !raw || raw === '??') {
-      execFile('osascript', ['-e', 'tell application "Terminal" to activate'], () => {});
-      return;
+  if (pid) {
+    const ppidOf = await getPpidMap();
+    const ancestors = new Set<number>([pid]);
+    let cur = pid;
+    for (let i = 0; i < 256; i++) {
+      const pp = ppidOf.get(cur);
+      if (pp === undefined || pp === 0 || pp === 1) break;
+      ancestors.add(pp);
+      cur = pp;
     }
-    let dev = raw.replace(/^\/dev\//, '');
-    if (!dev.startsWith('tty')) dev = `tty${dev}`; // "s003" → "ttys003"
-    const tty = `/dev/${dev}`;
-    const osa = [
-      'tell application "Terminal"',
-      '  activate',
-      '  repeat with w in windows',
-      '    repeat with t in tabs of w',
-      `      if tty of t is "${tty}" then`,
-      '        set selected tab of w to t',
-      '        set frontmost of w to true',
-      '        return',
-      '      end if',
-      '    end repeat',
-      '  end repeat',
-      'end tell'
-    ].join('\n');
-    execFile('osascript', ['-e', osa], () => {});
-  });
+    for (const t of vscode.window.terminals) {
+      const sp = await t.processId;
+      if (sp && ancestors.has(sp)) {
+        t.show(false);
+        return;
+      }
+    }
+  }
+  // Fallback: name match in this window.
+  const byName = vscode.window.terminals.find((t) => t.name === name || t.name.includes(name));
+  if (byName) {
+    byName.show(false);
+    return;
+  }
+  void vscode.window.showInformationMessage(`AIOS Glass: "${name}" isn't a terminal in this window — it may be running in another window.`);
 }
 
 /** Launch native Claude with a natural-language prompt (builder flows) — fresh terminal. */
