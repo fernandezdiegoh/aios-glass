@@ -5,7 +5,7 @@ import {
   currentModel, currentMode, currentTerminalMode, modelLabel, currentAccount,
   remoteControlOn, setRemoteControl
 } from './config';
-import { launchClaude } from '../rituals/runner';
+import { launchClaude, launchInSession } from '../rituals/runner';
 
 /** The cog menu — Claude account, model, permission mode, terminal mode. */
 export async function openConfigMenu(): Promise<void> {
@@ -16,6 +16,11 @@ export async function openConfigMenu(): Promise<void> {
       { label: '$(shield) Permission mode', description: currentMode(), id: 'mode' },
       { label: '$(terminal) Terminal mode', description: currentTerminalMode(), id: 'terminal' },
       { label: '$(broadcast) Remote control', description: remoteControlOn() ? 'on' : 'off', id: 'remote' },
+      { label: '', kind: vscode.QuickPickItemKind.Separator, id: 'sep-claude' },
+      { label: '$(target) Set a session goal', description: '/goal', id: 'goal' },
+      { label: '$(check-all) Fewer permission prompts', description: '/fewer-permission-prompts', id: 'fewerperms' },
+      { label: '$(clock) Schedule work', description: '/schedule', id: 'schedule' },
+      { label: '', kind: vscode.QuickPickItemKind.Separator, id: 'sep-auth' },
       { label: '$(account) Login', description: account, id: 'login' },
       { label: '$(sign-out) Logout', id: 'logout' },
       { label: '$(info) Auth status', id: 'status' }
@@ -54,6 +59,9 @@ export async function openConfigMenu(): Promise<void> {
       if (choice) await setRemoteControl(choice === 'on');
       return;
     }
+    case 'goal': return launchInSession('/goal');
+    case 'fewerperms': return launchInSession('/fewer-permission-prompts');
+    case 'schedule': return launchInSession('/schedule');
     case 'login': return launchClaude('auth login');
     case 'logout': return launchClaude('auth logout');
     case 'status': return launchClaude('auth status');

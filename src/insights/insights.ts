@@ -49,6 +49,31 @@ export function recentLearnings(limit = 4): Learning[] {
   return out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, limit);
 }
 
+/** A produced deliverable under <vault>/03 - export/. */
+export interface OutputFile { name: string; group: string; path: string; mtime: number; }
+
+/** Most-recently-modified deliverables across the export folders — "where did my output land". */
+export function recentOutputs(limit = 6): OutputFile[] {
+  const v = vaultRoot();
+  if (!v) return [];
+  const root = path.join(v, '03 - export');
+  const out: OutputFile[] = [];
+  const walk = (dir: string, group: string, depth: number) => {
+    let entries: fs.Dirent[];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      if (e.name.startsWith('.') || e.name === '_index.md') continue;
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) { if (depth < 2) walk(p, group || e.name, depth + 1); continue; }
+      let m = 0;
+      try { m = fs.statSync(p).mtimeMs; } catch { /* ignore */ }
+      if (m > 0) out.push({ name: e.name, group: group || 'export', path: p, mtime: m });
+    }
+  };
+  walk(root, '', 0);
+  return out.sort((a, b) => b.mtime - a.mtime).slice(0, limit);
+}
+
 function todayLocalIso(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

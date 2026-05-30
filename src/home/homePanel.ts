@@ -8,7 +8,7 @@ import { listRunningAgents } from '../agents/running';
 import { discoverSkills } from '../capabilities/capabilities';
 import { discoverCommands } from '../aios/commands';
 import { countAgentSuggestions } from '../tasks/goWithAgents';
-import { recentLearnings, closeLoopNeeded, observedDirPath } from '../insights/insights';
+import { recentLearnings, closeLoopNeeded, observedDirPath, recentOutputs } from '../insights/insights';
 import { readCompanies, readCollabSpaces, readFrameworkStatus, checkForUpdates } from '../spaces/spaces';
 import { currentTerminalMode } from './config';
 
@@ -144,7 +144,8 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       projects: countNotes('projects'),
       goAgents: countAgentSuggestions(),
       learnings: recentLearnings(4),
-      closeLoop: closeLoopNeeded()
+      closeLoop: closeLoopNeeded(),
+      outputs: recentOutputs(6).map((o) => ({ name: o.name, group: o.group, path: o.path }))
     });
   }
 
@@ -378,6 +379,12 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <div class="learnlist" id="learnList"></div>
         <p class="muted" id="learnHint">Your second brain, getting smarter — click to read.</p>
       </section>
+
+      <section class="card">
+        <p class="ctitle">Recent outputs <span class="sub">what shipped</span></p>
+        <div class="learnlist" id="outputList"></div>
+        <p class="muted" id="outputHint">Deliverables that landed — click to open.</p>
+      </section>
     </div>
   </div>
 
@@ -413,6 +420,10 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   document.getElementById('learnList').addEventListener('click', (ev) => {
     const it = ev.target.closest('.learnitem');
     if (it && it.getAttribute('data-file')) run('aios.openLearning', it.getAttribute('data-file'));
+  });
+  document.getElementById('outputList').addEventListener('click', (ev) => {
+    const it = ev.target.closest('.learnitem');
+    if (it && it.getAttribute('data-path')) run('aios.openOutput', it.getAttribute('data-path'));
   });
   document.getElementById('goWithAgents').addEventListener('click', () => run('aios.goWithAgents'));
 
@@ -497,6 +508,12 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       }).join('');
       document.getElementById('learnHint').style.display = ll.length ? '' : 'none';
       document.getElementById('closeNudge').style.display = msg.closeLoop ? '' : 'none';
+      const outs = msg.outputs || [];
+      document.getElementById('outputList').innerHTML = outs.map((o) => {
+        const nm = (o.name || '').replace(/</g,'&lt;');
+        return '<div class="learnitem" data-path="' + (o.path||'') + '" title="' + (o.group||'') + ' — click to open"><span class="lsrc">' + (o.group||'') + '</span><span class="ltitle">' + nm + '</span></div>';
+      }).join('');
+      document.getElementById('outputHint').style.display = outs.length ? '' : 'none';
     } else if (msg.type === 'running'){
       const r = msg.running || [];
       const v = document.getElementById('vRunning'); v.textContent = r.length + '';

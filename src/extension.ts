@@ -135,6 +135,11 @@ export function activate(context: vscode.ExtensionContext): void {
       if (typeof file === 'string') return vscode.commands.executeCommand('markdown.showPreview', vscode.Uri.file(file));
     }),
 
+    // Open a produced deliverable (from the "Recent outputs" card) with its default viewer.
+    vscode.commands.registerCommand('aios.openOutput', (file?: string) => {
+      if (typeof file === 'string') return vscode.commands.executeCommand('vscode.open', vscode.Uri.file(file));
+    }),
+
     vscode.commands.registerCommand('aios.manageAgents', async () => {
       const running = await listRunningAgents();
       if (running.length === 0) {
