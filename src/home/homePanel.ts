@@ -30,24 +30,34 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     webviewView.webview.options = { enableScripts: true, localResourceRoots: [this.extensionUri] };
     webviewView.webview.html = this.html(webviewView.webview);
     webviewView.webview.onDidReceiveMessage((msg) => this.onMessage(msg));
+    // Re-check status/running each time the view becomes visible again (e.g.
+    // after running /aios:update in a terminal and switching back).
+    webviewView.onDidChangeVisibility(() => { if (webviewView.visible) this.recheck(); });
   }
 
   refresh(): void {
+    this.recheck();
+  }
+
+  /** Re-pull live state: counts, running sessions, and the update-status badge. */
+  private recheck(): void {
     if (!this.view) return;
     this.postState();
     void this.refreshRunning();
+    void checkForUpdates().then((state) => this.post({ type: 'updateStatus', state, framework: readFrameworkStatus() ?? null }));
   }
 
   private async onMessage(msg: any): Promise<void> {
     switch (msg?.type) {
       case 'ready': {
         const now = new Date();
-        this.postState();
         this.post({ type: 'month', data: getMonthData(now.getFullYear(), now.getMonth() + 1) });
-        void checkForUpdates().then((state) => this.post({ type: 'updateStatus', state, framework: readFrameworkStatus() ?? null }));
-        void this.refreshRunning();
+        this.recheck();
         return;
       }
+      case 'recheck':
+        this.recheck();
+        return;
       case 'navMonth':
         this.post({ type: 'month', data: getMonthData(msg.year, msg.month) });
         return;
@@ -290,6 +300,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   document.getElementById('collaborateAction').addEventListener('click', () => run('aios.collaborateAction'));
   document.getElementById('updBadge').addEventListener('click', () => {
     if (document.getElementById('updBadge').classList.contains('upd')) run('aios.updateFramework');
+    else vscode.postMessage({ type: 'recheck' });
   });
 
   document.getElementById('prev').addEventListener('click', () => step(-1));
