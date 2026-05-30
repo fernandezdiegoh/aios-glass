@@ -22,11 +22,14 @@ export class HomePanel {
   private disposables: vscode.Disposable[] = [];
 
   static createOrShow(extensionUri: vscode.Uri): void {
-    const column = vscode.window.activeTextEditor?.viewColumn ?? vscode.ViewColumn.One;
+    // Reveal the existing panel rather than spawning a duplicate (toggle-like,
+    // matching how the Claude panel behaves from its title-bar icon).
     if (HomePanel.current) {
-      HomePanel.current.panel.reveal(column);
+      HomePanel.current.panel.reveal(undefined, true);
       return;
     }
+    // Open beside the current editor so it sits alongside your work.
+    const column = vscode.window.activeTextEditor ? vscode.ViewColumn.Beside : vscode.ViewColumn.One;
     const panel = vscode.window.createWebviewPanel(
       HomePanel.viewType,
       'AIOS Glass',
