@@ -142,12 +142,18 @@ export function activate(context: vscode.ExtensionContext): void {
       ed.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.AtTop);
     }),
 
-    // Open a produced deliverable (from the "Recent outputs" card). HTML opens
-    // RENDERED in the browser (see it as it looks, no dependency); everything
-    // else opens in the editor.
-    vscode.commands.registerCommand('aios.openOutput', (file?: string) => {
+    // Open a deliverable from "Recent outputs". Click = READ (md → preview,
+    // html → rendered in browser + a discrete status-bar note, else → editor);
+    // ⌘/Ctrl-click = open the raw SOURCE in the editor.
+    vscode.commands.registerCommand('aios.openOutput', async (file?: string, source?: boolean) => {
       if (typeof file !== 'string') return;
-      if (/\.html?$/i.test(file)) return vscode.env.openExternal(vscode.Uri.file(file));
+      if (source) return vscode.commands.executeCommand('vscode.open', vscode.Uri.file(file));
+      if (/\.html?$/i.test(file)) {
+        await vscode.env.openExternal(vscode.Uri.file(file));
+        vscode.window.setStatusBarMessage('$(globe) Opened in browser', 3000);
+        return;
+      }
+      if (/\.md$/i.test(file)) return vscode.commands.executeCommand('markdown.showPreview', vscode.Uri.file(file));
       return vscode.commands.executeCommand('vscode.open', vscode.Uri.file(file));
     }),
 

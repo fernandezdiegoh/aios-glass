@@ -404,7 +404,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       <section class="card">
         <p class="ctitle">Recent outputs <span class="sub">what shipped</span></p>
         <div class="learnlist" id="outputList"></div>
-        <p class="muted" id="outputHint">Deliverables that landed — click to open.</p>
+        <p class="muted" id="outputHint">Click to read · ⌘-click for source.</p>
       </section>
     </div>
   </div>
@@ -461,7 +461,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   });
   document.getElementById('outputList').addEventListener('click', (ev) => {
     const it = ev.target.closest('.learnitem');
-    if (it && it.getAttribute('data-path')) run('aios.openOutput', it.getAttribute('data-path'));
+    if (it && it.getAttribute('data-path')) run('aios.openOutput', it.getAttribute('data-path'), ev.metaKey || ev.ctrlKey);
   });
   document.getElementById('goWithAgents').addEventListener('click', () => run('aios.goWithAgents'));
 
@@ -549,7 +549,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       const outs = msg.outputs || [];
       document.getElementById('outputList').innerHTML = outs.map((o) => {
         const nm = (o.name || '').replace(/</g,'&lt;');
-        return '<div class="learnitem" data-path="' + (o.path||'') + '" title="' + (o.group||'') + ' — click to open"><span class="lsrc">' + (o.group||'') + '</span><span class="ltitle">' + nm + '</span></div>';
+        return '<div class="learnitem" data-path="' + (o.path||'') + '" title="' + (o.group||'') + ' — click to read · ⌘-click for source"><span class="lsrc">' + (o.group||'') + '</span><span class="ltitle">' + nm + '</span></div>';
       }).join('');
       document.getElementById('outputHint').style.display = outs.length ? '' : 'none';
     } else if (msg.type === 'running'){
