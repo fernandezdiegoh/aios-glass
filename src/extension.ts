@@ -140,6 +140,18 @@ export function activate(context: vscode.ExtensionContext): void {
       if (typeof file === 'string') return vscode.commands.executeCommand('vscode.open', vscode.Uri.file(file));
     }),
 
+    // Ingest content — ask for the source(s), then run /aios:ingest in-session.
+    vscode.commands.registerCommand('aios.ingest', async () => {
+      const src = await vscode.window.showInputBox({
+        title: 'Ingest content',
+        prompt: 'One or more sources — URLs, file paths, or a topic (blank to be guided)',
+        placeHolder: 'e.g. https://… · ~/Downloads/notes.pdf · "the Q3 board call"',
+        ignoreFocusOut: true,
+      });
+      if (src === undefined) return;
+      await launchAios('ingest', src.trim() || undefined);
+    }),
+
     vscode.commands.registerCommand('aios.manageAgents', async () => {
       const running = await listRunningAgents();
       if (running.length === 0) {

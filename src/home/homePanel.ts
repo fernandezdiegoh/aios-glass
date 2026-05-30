@@ -125,7 +125,10 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       case 'cmd':
         if (typeof msg.command === 'string') {
           await vscode.commands.executeCommand(msg.command, ...(msg.args ?? []));
-          if (msg.command === 'aios.manageAgents' || msg.command === 'aios.closeAgent') void this.refreshRunning();
+          // NB: don't refresh after closeAgent — the process isn't dead yet, so it'd
+          // re-add the row we just optimistically removed. The webview filters it out
+          // (killed set) and the 2s poll reconciles once the registry drops it.
+          if (msg.command === 'aios.manageAgents') void this.refreshRunning();
         }
         return;
     }
@@ -154,10 +157,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       goAgents: countAgentSuggestions(),
       learnings: recentLearnings(4),
       closeLoop: closeLoopNeeded(),
-      outputs: recentOutputs(6).map((o) => {
-        const d = new Date(o.mtime);
-        return { name: o.name, group: o.group, path: o.path, date: `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` };
-      })
+      outputs: recentOutputs(6).map((o) => ({ name: o.name, group: o.group, path: o.path }))
     });
   }
 
@@ -217,7 +217,10 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     margin:0 0 14px; display:flex; align-items:center; gap:8px}
   .ctitle:not(:first-child){margin-top:22px}
   .ctitle::before{content:""; width:6px;height:6px;border-radius:50%; background:var(--accent)}
-  .ctitle .sub{text-transform:none; letter-spacing:0; font-weight:400; font-size:12px; color:var(--subtle)}
+  .ctitle .sub{text-transform:none; letter-spacing:0; font-weight:400; font-size:12px; color:var(--subtle); font-style:italic}
+  /* Cheatsheet (?) reads as less relevant than the onboarding guide. */
+  #help{opacity:.5}
+  #help:hover{opacity:1}
   .btn{display:block; width:100%; text-align:left; background:var(--surface-2); color:var(--ink);
     border:1px solid var(--line); border-radius:10px; padding:12px 14px; font-size:14px; cursor:pointer;
     transition:border-color .15s, background .15s; margin-bottom:10px; font-family:var(--font)}
@@ -352,7 +355,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <button class="btn" id="browseAgents" title="Browse and spawn any bundled or custom agent">Launch an agent <span class="val" id="vAgents">—</span></button>
         <button class="btn" id="skillsPicker" title="Browse and load any registered skill">Load a skill <span class="val" id="vSkills">—</span></button>
         <button class="btn" id="cmdPicker" title="Browse and run any /aios: command">Run a command <span class="val" id="vCommands">—</span></button>
-        <button class="btn" data-ritual="ingest" title="Turn one or more sources (URLs, files, transcripts) into structured vault context">Ingest content <span class="k">one or more sources</span></button>
+        <button class="btn" id="ingestQuick" title="Turn one or more sources (URLs, files, transcripts) into structured vault context">Ingest content <span class="k">one or more sources</span></button>
         <button class="btn" id="spawnWorker" title="Spawn a session you name (e.g. feat-checkout) — or leave the name blank for a random handle — with an optional task">Spawn a session <span class="k">name · task</span></button>
         <button class="btn accent" id="goWithAgents" title="Spawn the agents your latest daily note suggests under “Agents can handle” — one terminal each">🤖 Go with agents <span class="val" id="vGoAgents">—</span></button>
       </section>
@@ -404,6 +407,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
 <script nonce="${nonce}">
   const vscode = acquireVsCodeApi();
   let cur = { year: 0, month: 0 };
+  const killed = new Set();  // pids killed via 🗑, filtered from the list until the registry confirms
   let calView = 'month';   // 'month' | 'week'
   let weekIdx = 0;         // which week-row to show in week view
   let lastData = null;     // last month payload, for re-render on toggle/week-nav
@@ -428,6 +432,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   });
 
   document.getElementById('frequentMenu').addEventListener('click', () => run('aios.frequentMenu'));
+  document.getElementById('ingestQuick').addEventListener('click', () => run('aios.ingest'));
   document.getElementById('onboard').addEventListener('click', () => run('aios.onboarding'));
   document.getElementById('closeNudge').addEventListener('click', () => vscode.postMessage({ type: 'ritual', name: 'close-day' }));
   document.getElementById('learnList').addEventListener('click', (ev) => {
@@ -448,7 +453,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     const reveal = (el) => { if (!el) return; const { n, p } = itemNP(el); if (n) run('aios.revealAgent', n, p); };
     runningList.addEventListener('click', (ev) => {
       const item = ev.target.closest('.runitem'); if (!item) return;
-      if (ev.target.closest('.runkill')) { const { n, p } = itemNP(item); if (n) { run('aios.closeAgent', n, p); item.remove(); applyRunOpen(); } return; }
+      if (ev.target.closest('.runkill')) { const { n, p } = itemNP(item); if (n) { if (p) killed.add(p); run('aios.closeAgent', n, p); item.remove(); applyRunOpen(); } return; }
       reveal(item);
     });
     runningList.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); reveal(ev.target.closest('.runitem')); } });
@@ -524,11 +529,14 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       const outs = msg.outputs || [];
       document.getElementById('outputList').innerHTML = outs.map((o) => {
         const nm = (o.name || '').replace(/</g,'&lt;');
-        return '<div class="learnitem" data-path="' + (o.path||'') + '" title="' + (o.group||'') + ' · ' + (o.date||'') + ' — click to open"><span class="lsrc">' + (o.group||'') + '</span><span class="ltitle">' + nm + '</span><span class="ldate">' + (o.date||'') + '</span></div>';
+        return '<div class="learnitem" data-path="' + (o.path||'') + '" title="' + (o.group||'') + ' — click to open"><span class="lsrc">' + (o.group||'') + '</span><span class="ltitle">' + nm + '</span></div>';
       }).join('');
       document.getElementById('outputHint').style.display = outs.length ? '' : 'none';
     } else if (msg.type === 'running'){
-      const r = msg.running || [];
+      const raw = msg.running || [];
+      // Self-clean: once the registry no longer lists a killed pid, stop filtering it.
+      for (const pid of Array.from(killed)) { if (!raw.some((a) => a.pid === pid)) killed.delete(pid); }
+      const r = raw.filter((a) => !killed.has(a.pid));
       const v = document.getElementById('vRunning'); v.textContent = r.length + '';
       v.className = r.length ? 'val' : 'k';
       const list = document.getElementById('runningList');

@@ -71,7 +71,10 @@ export function recentOutputs(limit = 6): OutputFile[] {
     }
   };
   walk(root, '', 0);
-  return out.sort((a, b) => b.mtime - a.mtime).slice(0, limit);
+  // Sort by filename descending — exports are date-prefixed (YYYY-MM-DD-…), so
+  // this surfaces the newest *by name* first and avoids the "edited-after but
+  // older filename" confusion of sorting by mtime.
+  return out.sort((a, b) => b.name.localeCompare(a.name)).slice(0, limit);
 }
 
 function todayLocalIso(): string {
