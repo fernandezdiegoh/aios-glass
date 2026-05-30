@@ -78,7 +78,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
 
   private async refreshRunning(): Promise<void> {
     const running = await listRunningAgents();
-    this.post({ type: 'running', running: running.map((a) => ({ name: a.name, pid: a.pid })) });
+    this.post({ type: 'running', running: running.map((a) => ({ name: a.name, pid: a.pid, status: a.status })) });
   }
 
   private postState(): void {
@@ -162,6 +162,13 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   .btn:hover{border-color:var(--accent-line); background:var(--surface-3)}
   .btn .k{color:var(--subtle); font-size:12px; margin-left:6px; font-family:var(--mono)}
   .btn .val{float:right; color:var(--accent); font-family:var(--mono); font-size:12px}
+  .runlist{margin:2px 0 8px; padding:0 2px}
+  .runitem{display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--ink); padding:2px 0}
+  .runitem .k{margin-left:0; font-size:11px}
+  .runitem .dot{width:7px; height:7px; border-radius:50%; flex:0 0 auto; background:var(--subtle)}
+  .runitem .dot.busy{background:#f5a623; box-shadow:0 0 0 2px color-mix(in srgb, #f5a623 22%, transparent)}
+  .runitem .dot.idle{background:#3ec77a}
+  .runitem .dot.unk{background:var(--subtle)}
   .btn.add{background:transparent; border:1px dashed var(--line); color:var(--subtle); font-size:13px; padding:9px 14px; margin-bottom:8px}
   .btn.add:hover{border-color:var(--accent-line); color:var(--accent); background:transparent}
   .launch{display:flex; gap:8px; margin-bottom:2px}
@@ -243,6 +250,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
 
         <p class="ctitle">Agents running</p>
         <button class="btn" id="manageAgents">Running <span class="val" id="vRunning">0</span></button>
+        <div class="runlist" id="runningList"></div>
 
         <p class="ctitle">Spaces</p>
         <button class="btn" id="companyAction">Companies <span class="val" id="vCompanies">—</span></button>
@@ -329,6 +337,16 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       const r = msg.running || [];
       const v = document.getElementById('vRunning'); v.textContent = r.length + '';
       v.className = r.length ? 'val' : 'k';
+      const list = document.getElementById('runningList');
+      if (list){
+        list.innerHTML = r.map((a) => {
+          const st = (a.status || '').toLowerCase();
+          const cls = st === 'busy' ? 'busy' : (st === 'idle' ? 'idle' : 'unk');
+          const nm = (a.name || '(unnamed)').replace(/</g,'&lt;');
+          const lab = st ? (' · ' + st) : '';
+          return '<div class="runitem"><span class="dot ' + cls + '"></span>' + nm + '<span class="k">' + lab + '</span></div>';
+        }).join('');
+      }
     } else if (msg.type === 'updateStatus'){
       const b = document.getElementById('updBadge');
       const fw = (msg.framework && msg.framework.hash) ? (' · ' + msg.framework.hash) : '';

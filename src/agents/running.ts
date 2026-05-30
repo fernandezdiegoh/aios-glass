@@ -1,44 +1,83 @@
-import { execFile } from 'child_process';
+import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 
 export interface RunningAgent {
   pid: number;
   name: string;
-  /** true when launched by the spawn wrapper (`--name`) — i.e. spawn-kill applies */
+  /** Claude's session status — e.g. 'busy' | 'idle' (empty if unknown). */
+  status: string;
+  /** The resumable Claude session id (uuid). */
+  sessionId: string;
+  /** Working directory the session runs in. */
+  cwd: string;
+  /** true when this looks like a spawn-managed/named session (spawn-kill applies). */
   spawned: boolean;
 }
 
 /**
- * Detect live Claude sessions. We scan `ps -axeww` (env included) and keep only
- * processes whose executable is `claude`, then name each from `--name`
- * (spawned workers) or the `CLAUDE_AGENT_NAME` env var (primary sessions like
- * buddai, whose identity is an env var, not a CLI flag). Unnamed plain sessions
- * are shown too. Best-effort; resolves [] on failure.
+ * Detect live Claude sessions from Claude Code's OWN per-process registry at
+ * `~/.claude/sessions/<pid>.json`. Each file carries the session's `name`,
+ * `status` (busy/idle), `sessionId`, and `cwd` — authoritative regardless of
+ * how the session launched (named wrapper, bare `claude --resume`, or spawn),
+ * so even a resumed session shows its real name. We keep only PIDs still alive.
+ *
+ * This replaces the old `ps -E` env scan: the registry is cleaner, gives live
+ * status for free, and avoids reading the process environment (which carries
+ * the operator's secrets). Best-effort; resolves [] on any failure.
  */
 export function listRunningAgents(): Promise<RunningAgent[]> {
   return new Promise((resolve) => {
-    execFile('ps', ['-axeww', '-o', 'pid=,command='], { timeout: 6000, maxBuffer: 16 * 1024 * 1024 }, (err, stdout) => {
-      if (err || !stdout) return resolve([]);
-      const out: RunningAgent[] = [];
-      for (const line of stdout.split('\n')) {
-        const m = line.trim().match(/^(\d+)\s+(.*)$/);
-        if (!m) continue;
-        const pid = Number(m[1]);
-        const rest = m[2];
-        // First token is the executable; only keep real `claude` binaries
-        // (excludes node helpers / this extension host that inherited the env).
-        const exe = rest.split(/\s+/)[0];
-        if (path.basename(exe) !== 'claude') continue;
-
-        const nameFlag = rest.match(/--name\s+(\S+)/);
-        const envName = rest.match(/CLAUDE_AGENT_NAME=(\S+)/);
-        const spawned = !!nameFlag;
-        const name = nameFlag?.[1] || envName?.[1] || '(unnamed)';
-        out.push({ pid, name, spawned });
+    try {
+      const dir = path.join(os.homedir(), '.claude', 'sessions');
+      let files: string[];
+      try {
+        files = fs.readdirSync(dir).filter((f) => f.endsWith('.json'));
+      } catch {
+        return resolve([]); // no registry dir → nothing to report
       }
-      // dedupe by pid
+
+      const out: RunningAgent[] = [];
+      for (const f of files) {
+        let d: any;
+        try {
+          d = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+        } catch {
+          continue; // skip unreadable / partially-written files
+        }
+        const pid = Number(d?.pid ?? path.basename(f, '.json'));
+        if (!Number.isInteger(pid) || pid <= 0) continue;
+        if (!isAlive(pid)) continue; // stale registry entry for a dead process
+
+        const name = String(d?.name ?? '').trim() || '(unnamed)';
+        out.push({
+          pid,
+          name,
+          status: String(d?.status ?? '').trim(),
+          sessionId: String(d?.sessionId ?? ''),
+          cwd: String(d?.cwd ?? ''),
+          // The registry doesn't record the launch wrapper, so this is a
+          // heuristic: a named session is treated as spawn-managed (kill by
+          // name via spawn-kill). Plain unnamed sessions aren't.
+          spawned: name !== '(unnamed)',
+        });
+      }
+
+      // dedupe by pid (one file per pid, but be defensive)
       const seen = new Set<number>();
       resolve(out.filter((a) => (seen.has(a.pid) ? false : (seen.add(a.pid), true))));
-    });
+    } catch {
+      resolve([]);
+    }
   });
+}
+
+/** True if the process is still running (ESRCH = dead; EPERM = alive, not ours). */
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e: any) {
+    return !!e && e.code === 'EPERM';
+  }
 }
