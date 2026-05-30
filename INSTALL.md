@@ -17,7 +17,9 @@ This is an internal `.vsix` build (not yet on the marketplace), so you install i
 
 ## Install
 
-**Get the file:** download `aios-glass-<version>.vsix` from the latest [GitHub Release](https://github.com/The-AIOS/aios-glass/releases).
+> **Preferred (once on Open VSX):** open the Extensions view → search **"AIOS Glass"** → **Install**. This pulls it from the marketplace, **auto-installs Foam** (the dependency), and **keeps you on auto-update** — every future release lands on its own. If it's there, use this and skip the `.vsix` steps below.
+
+**`.vsix` sideload (offline / pre-marketplace fallback):** download `aios-glass-<version>.vsix` from the latest [GitHub Release](https://github.com/The-AIOS/aios-glass/releases).
 
 **Option A — UI (easiest)**
 1. Open the Extensions view (`⌘⇧X` / `Ctrl+Shift+X`).
@@ -56,7 +58,9 @@ If the cards are empty, Glass can't find your vault — see Configuration.
 
 ## Updating
 
-Until Glass is on Open VSX, updates are manual: download the newer `.vsix` from [Releases](https://github.com/The-AIOS/aios-glass/releases) and re-run the install (Option A or B) — it overwrites the old version. Reload the window.
+**Installed from Open VSX?** Nothing to do — your IDE auto-updates on the next refresh.
+
+**Sideloaded the `.vsix`?** Updates are manual: download the newer `.vsix` from [Releases](https://github.com/The-AIOS/aios-glass/releases) and re-run the install (Option A or B) — it overwrites the old version. Reload the window. (Switching to the Open VSX install gets you auto-updates.)
 
 *(Your AIOS **content** updates separately, via `/aios:update` inside a session — that's a different channel from the Glass extension itself.)*
 
