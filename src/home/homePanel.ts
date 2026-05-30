@@ -124,8 +124,8 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   .cog{background:transparent; border:1px solid var(--line); color:var(--muted); border-radius:9px;
     width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:border-color .15s,color .15s}
   .cog:hover{border-color:var(--accent-line); color:var(--accent)}
-  .hbadge{font-family:var(--font); font-size:12px; font-weight:600; padding:6px 11px; border-radius:999px;
-    border:1px solid var(--line); color:var(--subtle); background:transparent; cursor:default; transition:border-color .15s,color .15s}
+  .hbadge{background:transparent; border:1px solid var(--line); color:var(--subtle); border-radius:9px;
+    width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:default; transition:border-color .15s,color .15s}
   .hbadge.ok{color:var(--ok); border-color:rgba(90,209,154,.4)}
   .hbadge.upd{color:var(--accent); border-color:var(--accent-line); cursor:pointer}
   .hbadge.upd:hover{background:var(--accent-glow)}
@@ -179,7 +179,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       <h1>AIOS Glass</h1>
     </div>
     <div class="headright">
-      <button class="hbadge" id="updBadge" title="Framework status">checking…</button>
+      <button class="hbadge" id="updBadge" title="Checking framework status…"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg></button>
       <button class="cog" id="help" title="Cheatsheet">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.8 2.8 0 0 1 5.4 1c0 1.9-2.6 2.2-2.6 3.8"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"/></svg>
       </button>
@@ -302,9 +302,12 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     } else if (msg.type === 'updateStatus'){
       const b = document.getElementById('updBadge');
       const fw = (msg.framework && msg.framework.hash) ? (' · ' + msg.framework.hash) : '';
-      if (msg.state === 'up-to-date'){ b.textContent = '✓ up to date'; b.className = 'hbadge ok'; b.title = 'Framework' + fw; }
-      else if (msg.state === 'available'){ b.textContent = 'updates available'; b.className = 'hbadge upd'; b.title = 'Click to run /aios:update' + fw; }
-      else { b.textContent = 'status unknown'; b.className = 'hbadge'; b.title = 'Framework' + fw; }
+      const CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+      const DOWN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg>';
+      const DASH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg>';
+      if (msg.state === 'up-to-date'){ b.innerHTML = CHECK; b.className = 'hbadge ok'; b.title = 'Up to date' + fw; }
+      else if (msg.state === 'available'){ b.innerHTML = DOWN; b.className = 'hbadge upd'; b.title = 'Updates available — click to run /aios:update' + fw; }
+      else { b.innerHTML = DASH; b.className = 'hbadge'; b.title = 'Status unknown' + fw; }
     } else if (msg.type === 'month'){ renderMonth(msg.data); }
   });
 

@@ -149,18 +149,7 @@
           "group": "navigation"
         }
       ],
-      "view/title": [
-        {
-          "command": "aios.createCustom",
-          "when": "view == aios.home",
-          "group": "navigation@1"
-        },
-        {
-          "command": "aios.openConfigMenu",
-          "when": "view == aios.home",
-          "group": "navigation@2"
-        }
-      ]
+      "view/title": []
     },
     "configuration": {
       "title": "AIOS Glass",
