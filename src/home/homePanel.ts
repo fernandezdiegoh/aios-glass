@@ -324,7 +324,7 @@ export class HomePanel {
       const r = msg.running || [];
       const v = document.getElementById('vRunning'); v.textContent = r.length + '';
       v.className = r.length ? 'val' : 'k';
-      document.getElementById('runningList').textContent = r.length ? r.map(a => a.name).join(' · ') : 'no agents running';
+      document.getElementById('runningList').textContent = r.length ? (r[0].name + (r.length > 1 ? ' …' : '')) : 'no agents running';
     } else if (msg.type === 'updateStatus'){
       const b = document.getElementById('updBadge');
       const fw = (msg.framework && msg.framework.hash) ? (' · ' + msg.framework.hash) : '';
