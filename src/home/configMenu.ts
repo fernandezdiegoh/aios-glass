@@ -4,31 +4,32 @@ import {
   setGlobalModel, setMode, setTerminalMode,
   currentModel, currentMode, currentTerminalMode, modelLabel, currentAccount,
   remoteControlOn, setRemoteControl,
-  currentAnthropicAccount, anthropicAccounts
+  currentAnthropicAccount, anthropicAccounts,
+  automaticUpdates, setAutomaticUpdates
 } from './config';
 import { launchClaude, launchInSession, launchAccountSwap } from '../rituals/runner';
 
 /** The cog menu — Claude account, model, permission mode, terminal mode. */
 export async function openConfigMenu(): Promise<void> {
   const account = currentAccount() || 'not signed in';
-  const pick = await vscode.window.showQuickPick(
-    [
-      { label: '$(server) Model', description: modelLabel(currentModel()), id: 'model' },
-      { label: '$(shield) Permission mode', description: currentMode(), id: 'mode' },
-      { label: '$(terminal) Terminal mode', description: currentTerminalMode(), id: 'terminal' },
-      { label: '$(broadcast) Remote control', description: remoteControlOn() ? 'on' : 'off', id: 'remote' },
-      { label: '', kind: vscode.QuickPickItemKind.Separator, id: 'sep-claude' },
-      { label: '$(target) Set a session goal', description: '/goal', id: 'goal' },
-      { label: '$(check-all) Fewer permission prompts', description: '/fewer-permission-prompts', id: 'fewerperms' },
-      { label: '$(clock) Schedule work', description: '/schedule', id: 'schedule' },
-      { label: '', kind: vscode.QuickPickItemKind.Separator, id: 'sep-auth' },
-      { label: '$(arrow-swap) Swap account', description: currentAnthropicAccount() || 'not signed in', id: 'swap' },
-      { label: '$(account) Login', description: account, id: 'login' },
-      { label: '$(sign-out) Logout', id: 'logout' },
-      { label: '$(info) Auth status', id: 'status' }
-    ],
-    { title: 'AIOS Glass — Config', placeHolder: 'Account · model · mode · terminal' }
-  );
+  const multiAccount = anthropicAccounts().length > 1; // swap only matters with 2+
+  const items: (vscode.QuickPickItem & { id?: string })[] = [
+    { label: '$(server) Model', description: modelLabel(currentModel()), id: 'model' },
+    { label: '$(shield) Permission mode', description: currentMode(), id: 'mode' },
+    { label: '$(terminal) Terminal mode', description: currentTerminalMode(), id: 'terminal' },
+    { label: '$(sync) Automatic updates', description: automaticUpdates() ? 'on' : 'off', id: 'autoupdate' },
+    { label: '$(broadcast) Remote control', description: remoteControlOn() ? 'on' : 'off', id: 'remote' },
+    { label: '', kind: vscode.QuickPickItemKind.Separator },
+    { label: '$(target) Set a session goal', description: '/goal', id: 'goal' },
+    { label: '$(check-all) Fewer permission prompts', description: '/fewer-permission-prompts', id: 'fewerperms' },
+    { label: '$(clock) Schedule work', description: '/schedule', id: 'schedule' },
+    { label: '', kind: vscode.QuickPickItemKind.Separator },
+    ...(multiAccount ? [{ label: '$(arrow-swap) Swap account', description: currentAnthropicAccount(), id: 'swap' }] : []),
+    { label: '$(account) Login', description: account, id: 'login' },
+    { label: '$(sign-out) Logout', id: 'logout' },
+    { label: '$(info) Auth status', id: 'status' }
+  ];
+  const pick = await vscode.window.showQuickPick(items, { title: 'AIOS Glass — Config', placeHolder: 'Account · model · mode · updates' });
   if (!pick) return;
 
   switch (pick.id) {
@@ -64,6 +65,20 @@ export async function openConfigMenu(): Promise<void> {
     case 'goal': return launchInSession('/goal');
     case 'fewerperms': return launchInSession('/fewer-permission-prompts');
     case 'schedule': return launchInSession('/schedule');
+    case 'autoupdate': {
+      const choice = await vscode.window.showQuickPick(
+        [
+          { label: '$(check) On', description: '/today & /close-day auto-pull updates when BEHIND', value: true },
+          { label: '$(circle-slash) Off', description: 'only nudge — never auto-run /aios:update', value: false }
+        ],
+        { title: `Automatic updates — currently ${automaticUpdates() ? 'on' : 'off'}`, placeHolder: 'Writes USER.md → ## Settings' }
+      );
+      if (choice) {
+        await setAutomaticUpdates(choice.value);
+        void vscode.window.showInformationMessage(`Automatic updates ${choice.value ? 'on' : 'off'} — saved to USER.md.`);
+      }
+      return;
+    }
     case 'swap': {
       const cur = currentAnthropicAccount();
       const others = anthropicAccounts().filter((a) => a && a !== cur);

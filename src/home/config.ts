@@ -21,6 +21,39 @@ export function currentAnthropicAccount(): string {
   } catch { return ''; }
 }
 
+function userMdPath(): string | undefined {
+  const r = frameworkRoot();
+  return r ? path.join(r, 'USER.md') : undefined;
+}
+
+/** Read USER.md → ## Settings → "Automatic updates" (default true if absent). */
+export function automaticUpdates(): boolean {
+  const p = userMdPath();
+  if (!p) return true;
+  try {
+    const md = fs.readFileSync(p, 'utf8');
+    const m = md.match(/automatic updates:\s*\**\s*(yes|no|on|off|true|false)/i);
+    return m ? /^(yes|on|true)$/i.test(m[1]) : true;
+  } catch { return true; }
+}
+
+/** Write the Automatic-updates setting; create the ## Settings section if absent (idempotent). */
+export async function setAutomaticUpdates(on: boolean): Promise<void> {
+  const p = userMdPath();
+  if (!p) return;
+  let md = '';
+  try { md = fs.readFileSync(p, 'utf8'); } catch { /* new file */ }
+  const val = on ? 'yes' : 'no';
+  if (/automatic updates:/i.test(md)) {
+    md = md.replace(/(automatic updates:\**\s*)(yes|no|on|off|true|false)/i, `$1${val}`);
+  } else {
+    const block = `## Settings\n\n> Operator preferences Claude and AIOS Glass read every session. Toggle from Glass's config (the cog).\n\n- **Automatic updates:** ${val} — when \`yes\`, \`/today\` and \`/close-day\` auto-pull framework updates when your vault is BEHIND; \`no\` = nudge only.\n\n`;
+    if (/^## Session cascade/m.test(md)) md = md.replace(/^## Session cascade/m, block + '## Session cascade');
+    else md = md.replace(/\s*$/, '\n') + '\n' + block;
+  }
+  fs.writeFileSync(p, md);
+}
+
 /** Accounts listed in USER.md → "## Anthropic accounts" (numbered `email` rows). */
 export function anthropicAccounts(): string[] {
   const root = frameworkRoot();
