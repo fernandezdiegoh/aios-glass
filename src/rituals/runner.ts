@@ -60,7 +60,8 @@ async function pickTarget(): Promise<{ terminal: vscode.Terminal; isNew: boolean
   });
   if (choice === undefined) return undefined;
   if (choice === NEW) return { terminal: newTerminal(), isNew: true };
-  return { terminal: vscode.window.terminals.find((t) => t.name === choice) ?? newTerminal(), isNew: true };
+  const existing = vscode.window.terminals.find((t) => t.name === choice);
+  return existing ? { terminal: existing, isNew: false } : { terminal: newTerminal(), isNew: true };
 }
 
 /**
@@ -143,9 +144,13 @@ export async function launchAios(name: string, args?: string): Promise<void> {
   await runInSession(`/aios:${name}${args ? ` ${args}` : ''}`);
 }
 
-/** Invoke a skill (`/<skill-name>`) in-session. */
+/**
+ * Invoke a skill in-session. Uses a natural-language instruction (not a raw
+ * `/slash`) because slash-skill resolution only happens in the interactive
+ * REPL, not from a CLI initial-prompt arg — NL works in both cases.
+ */
 export async function launchSkill(name: string): Promise<void> {
-  await runInSession(`/${name}`);
+  await runInSession(`Use the ${name} skill.`);
 }
 
 /** Quick-pick across all commands, then run the chosen one. */
