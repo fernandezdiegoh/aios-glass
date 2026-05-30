@@ -225,6 +225,9 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     </div>
     <div class="headright">
       <button class="hbadge" id="updBadge" title="Checking framework status…"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg></button>
+      <button class="cog" id="onboard" title="New here? Get oriented with the AIOS guide">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4v1.6"/><circle cx="12" cy="2.7" r="0.7" fill="currentColor" stroke="none"/><rect x="4.5" y="5.5" width="15" height="12" rx="3.2"/><circle cx="9.2" cy="11.2" r="1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="11.2" r="1" fill="currentColor" stroke="none"/><path d="M9.4 14.2a3 3 0 0 0 5.2 0"/></svg>
+      </button>
       <button class="cog" id="help" title="Cheatsheet">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.8 2.8 0 0 1 5.4 1c0 1.9-2.6 2.2-2.6 3.8"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"/></svg>
       </button>
@@ -259,16 +262,30 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     </div>
 
     <div class="col">
+      <section class="card hero">
+        <p class="ctitle">Frequent tasks</p>
+        <button class="btn" data-task="email" title="Spawn the email-drafter agent">Draft an email</button>
+        <button class="btn" data-task="post" title="Spawn the content-writer agent (LinkedIn / X / Substack)">Write a post</button>
+        <button class="btn" data-task="deck" title="Spawn the deck-builder agent">Create a deck</button>
+        <button class="btn" data-task="research" title="Spawn the market-researcher agent for a deep dive">Deep research</button>
+        <button class="btn" data-task="meeting" title="Spawn the meeting-prepper agent">Prep a meeting</button>
+        <button class="btn" data-task="clarity" title="Think a decision through with the decision-journaler">Get clarity</button>
+        <button class="btn" data-task="ingest" title="Turn a URL / file / transcript into structured vault context (/aios:ingest)">Ingest something <span class="k">underused ⚡</span></button>
+        <button class="btn" data-task="infographic" title="Turn a doc or an /ingest reflection into a shareable infographic">Make an infographic</button>
+        <p class="muted">Say what you want done — Glass picks the right agent, command, or skill.</p>
+      </section>
+
       <section class="card">
         <p class="ctitle">Quick</p>
-        <button class="btn" id="browseAgents">Launch an agent <span class="val" id="vAgents">—</span></button>
-        <button class="btn" id="skillsPicker">Load a skill <span class="val" id="vSkills">—</span></button>
-        <button class="btn" id="cmdPicker">Run a command <span class="val" id="vCommands">—</span></button>
-        <button class="btn" id="spawnWorker">Spawn any worker <span class="k">adj-animal</span></button>
+        <button class="btn" id="browseAgents" title="Browse and spawn any bundled or custom agent">Launch an agent <span class="val" id="vAgents">—</span></button>
+        <button class="btn" id="skillsPicker" title="Browse and load any registered skill">Load a skill <span class="val" id="vSkills">—</span></button>
+        <button class="btn" id="cmdPicker" title="Browse and run any /aios: command">Run a command <span class="val" id="vCommands">—</span></button>
+        <button class="btn" id="spawnWorker" title="Spawn a fresh named worker session">Spawn any worker <span class="k">adj-animal</span></button>
 
         <p class="ctitle">Agents running</p>
         <button class="btn" id="manageAgents">Running <span class="val" id="vRunning">0</span></button>
         <div class="runlist" id="runningList"></div>
+        <button class="btn" id="goWithAgents" title="Spawn the agents your latest daily note suggests under “Agents can handle”">Go with agents <span class="k">from today's note</span></button>
 
         <p class="ctitle">Spaces</p>
         <button class="btn" id="companyAction">Companies <span class="val" id="vCompanies">—</span></button>
@@ -314,6 +331,13 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     b.addEventListener('click', (ev) => run('aios.openDoc', b.getAttribute('data-doc'), ev.metaKey || ev.ctrlKey)));
   document.querySelectorAll('[data-create]').forEach((b) =>
     b.addEventListener('click', () => run('aios.createCustom', b.getAttribute('data-create'))));
+
+  // Frequent tasks (intent-first verbs → mechanism).
+  document.querySelectorAll('[data-task]').forEach((b) =>
+    b.addEventListener('click', () => run('aios.frequentTask', b.getAttribute('data-task'))));
+
+  document.getElementById('onboard').addEventListener('click', () => run('aios.onboarding'));
+  document.getElementById('goWithAgents').addEventListener('click', () => run('aios.goWithAgents'));
 
   // Click (or Enter) a running-session row → reveal its terminal. Delegated so
   // it survives the list re-rendering on every refresh.

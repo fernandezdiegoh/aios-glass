@@ -1,0 +1,83 @@
+import * as vscode from 'vscode';
+import * as fs from 'fs';
+import * as path from 'path';
+import { vaultRoot } from '../home/vault';
+import { launchSpawn } from '../rituals/runner';
+
+interface Suggestion { task: string; agents: string[]; raw: string; }
+
+/** Newest `YYYY-MM-DD.md` under `<vault>/01 - calendar/YYYY-MM/`. */
+function latestDailyNote(): string | undefined {
+  const v = vaultRoot();
+  if (!v) return undefined;
+  const cal = path.join(v, '01 - calendar');
+  let months: string[];
+  try {
+    months = fs.readdirSync(cal).filter((d) => /^\d{4}-\d{2}$/.test(d)).sort();
+  } catch {
+    return undefined;
+  }
+  for (const m of months.reverse()) {
+    let files: string[];
+    try {
+      files = fs.readdirSync(path.join(cal, m)).filter((f) => /^\d{4}-\d{2}-\d{2}\.md$/.test(f)).sort();
+    } catch {
+      continue;
+    }
+    if (files.length) return path.join(cal, m, files[files.length - 1]);
+  }
+  return undefined;
+}
+
+/** Extract the "Agents can handle" section's suggestions: each line that names
+ *  one or more `[[agent]]` links, with the bolded task as its label. */
+function parseAgentSection(md: string): Suggestion[] {
+  const lines = md.split(/\r?\n/);
+  const out: Suggestion[] = [];
+  let inSection = false;
+  for (const line of lines) {
+    if (/^##\s+.*Agents can handle/i.test(line)) { inSection = true; continue; }
+    if (inSection && /^##\s/.test(line)) break;
+    if (!inSection) continue;
+    const agents = [...line.matchAll(/\[\[([^\]|]+?)(?:\|[^\]]+)?\]\]/g)].map((m) => m[1].trim());
+    if (!agents.length) continue;
+    const bold = line.match(/\*\*(.+?)\*\*/);
+    const task = (bold ? bold[1] : line.replace(/[-*🤖_]/g, '')).trim();
+    out.push({ task, agents, raw: line.trim() });
+  }
+  return out;
+}
+
+/** Read the latest daily note's agent suggestions and spawn the chosen one. */
+export async function goWithAgents(): Promise<void> {
+  const note = latestDailyNote();
+  if (!note) { void vscode.window.showInformationMessage('AIOS Glass: no daily note found.'); return; }
+
+  let md: string;
+  try {
+    md = fs.readFileSync(note, 'utf8');
+  } catch {
+    void vscode.window.showWarningMessage('AIOS Glass: could not read the daily note.');
+    return;
+  }
+
+  const suggestions = parseAgentSection(md);
+  if (!suggestions.length) {
+    void vscode.window.showInformationMessage(`AIOS Glass: no agent suggestions in ${path.basename(note)}.`);
+    return;
+  }
+
+  const pick = await vscode.window.showQuickPick(
+    suggestions.map((s) => ({ label: s.task || s.agents[0], description: s.agents.join(' / '), detail: s.raw, s })),
+    { title: `Go with agents — ${path.basename(note, '.md')}`, placeHolder: 'Pick a task to hand to its agent', matchOnDetail: true }
+  );
+  if (!pick) return;
+
+  let agent = pick.s.agents[0];
+  if (pick.s.agents.length > 1) {
+    const chosen = await vscode.window.showQuickPick(pick.s.agents, { title: 'Which agent?', placeHolder: 'Pick the agent to spawn' });
+    if (!chosen) return;
+    agent = chosen;
+  }
+  await launchSpawn(agent, pick.s.task);
+}

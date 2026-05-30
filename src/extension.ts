@@ -1,7 +1,9 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
-import { runRitual, launchAios, runRitualPicker, launchResume, launchKill, revealAgentTerminal, launchPrimary } from './rituals/runner';
+import { runRitual, launchAios, runRitualPicker, launchResume, launchKill, revealAgentTerminal, launchPrimary, launchSpawn } from './rituals/runner';
+import { runFrequentTask } from './tasks/frequent';
+import { goWithAgents } from './tasks/goWithAgents';
 import { primaryName, contextDir, ContextKind } from './home/vault';
 import { AiosCommand, resolveCommandsDir } from './aios/commands';
 import { HomeViewProvider } from './home/homePanel';
@@ -103,6 +105,17 @@ export function activate(context: vscode.ExtensionContext): void {
 
     vscode.commands.registerCommand('aios.launchPrimary', () => launchPrimary(primaryName())),
     vscode.commands.registerCommand('aios.resume', () => launchResume()),
+
+    // Frequent tasks (intent-first): route a verb to its mechanism.
+    vscode.commands.registerCommand('aios.frequentTask', (id?: string) => {
+      if (typeof id === 'string') return runFrequentTask(id);
+    }),
+
+    // Friendly onboarding companion — spawn the onboarding-aios guide agent.
+    vscode.commands.registerCommand('aios.onboarding', () => launchSpawn('onboarding-aios')),
+
+    // Spawn the agents the latest daily note suggests under "Agents can handle".
+    vscode.commands.registerCommand('aios.goWithAgents', () => goWithAgents()),
 
     // Reveal a running session's terminal directly (used by clicking a name in
     // the Home running-agents list). name + pid match by process-tree ancestry.
