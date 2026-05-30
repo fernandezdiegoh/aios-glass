@@ -39,13 +39,29 @@ export async function setTerminalMode(value: string): Promise<void> {
   void vscode.window.showInformationMessage(`AIOS Glass: terminal mode set to ${value}.`);
 }
 
+/** Reads Claude's global `remoteControlAtStartup` (~/.claude/settings.json). */
 export function remoteControlOn(): boolean {
-  return vscode.workspace.getConfiguration('aiosGlass').get<boolean>('remoteControl', true);
+  try {
+    const json = JSON.parse(fs.readFileSync(globalSettingsPath(), 'utf8'));
+    return json?.remoteControlAtStartup !== false; // default on if unset
+  } catch {
+    return true;
+  }
 }
 
+/** Writes Claude's global `remoteControlAtStartup` — not a Glass-local flag. */
 export async function setRemoteControl(on: boolean): Promise<void> {
-  await vscode.workspace.getConfiguration('aiosGlass').update('remoteControl', on, vscode.ConfigurationTarget.Global);
-  void vscode.window.showInformationMessage(`AIOS Glass: remote control ${on ? 'enabled' : 'disabled'} for launches.`);
+  const p = globalSettingsPath();
+  let json: Record<string, any> = {};
+  try {
+    json = JSON.parse(fs.readFileSync(p, 'utf8'));
+  } catch {
+    // start fresh if missing/unparseable
+  }
+  json.remoteControlAtStartup = on;
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, JSON.stringify(json, null, 2) + '\n', 'utf8');
+  void vscode.window.showInformationMessage(`AIOS Glass: remote control at startup ${on ? 'enabled' : 'disabled'} (global).`);
 }
 
 export function currentAccount(): string {

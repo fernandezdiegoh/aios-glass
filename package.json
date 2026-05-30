@@ -193,11 +193,6 @@
           ],
           "default": "ask",
           "markdownDescription": "Where commands & skills run. (Agents, workers, and resume always open a new terminal.) A new terminal runs `claude \"/slash\"`; an existing/active one gets the bare `/slash` typed into the Claude session there."
-        },
-        "aiosGlass.remoteControl": {
-          "type": "boolean",
-          "default": true,
-          "markdownDescription": "Append `--remote-control` when AIOS Glass launches native Claude, so sessions are controllable remotely. Toggle from AIOS Home → cog → Remote control."
         }
       }
     },

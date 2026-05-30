@@ -35,10 +35,6 @@ function claudeBin(): string {
   return vscode.workspace.getConfiguration('aiosGlass').get<string>('claudeCommand', 'claude') || 'claude';
 }
 
-function rcFlag(): string {
-  return vscode.workspace.getConfiguration('aiosGlass').get<boolean>('remoteControl', true) ? ' --remote-control' : '';
-}
-
 function shellQuote(s: string): string {
   return `'${s.replace(/'/g, `'\\''`)}'`;
 }
@@ -75,9 +71,9 @@ async function runInSession(slash: string): Promise<void> {
   if (!target) return;
   target.terminal.show(true);
   const hasClaude = target.isNew ? false : await terminalHasClaude(target.terminal);
-  // --remote-control LAST: it takes an optional [name] arg, so a prompt right
-  // after it gets eaten as the session name (idle session). Prompt first.
-  target.terminal.sendText(hasClaude ? slash : `${claudeBin()} ${shellQuote(slash)}${rcFlag()}`);
+  // No --remote-control flag: it's governed globally by settings.json
+  // (remoteControlAtStartup), and passing it here ate the prompt as its [name].
+  target.terminal.sendText(hasClaude ? slash : `${claudeBin()} ${shellQuote(slash)}`);
 }
 
 /** True if a `claude` process is a descendant of the terminal's shell. */
@@ -187,7 +183,7 @@ export async function launchPrimary(name: string): Promise<void> {
 
 /** Resume a Claude conversation — always a new terminal with the session picker. */
 export async function launchResume(): Promise<void> {
-  runNew(`${claudeBin()} --resume${rcFlag()}`);
+  runNew(`${claudeBin()} --resume`);
 }
 
 /** Kill a running spawned worker via spawn-kill. */
@@ -215,7 +211,7 @@ export async function revealAgentTerminal(name: string): Promise<void> {
 
 /** Launch native Claude with a natural-language prompt (builder flows) — fresh terminal. */
 export async function launchPrompt(text: string): Promise<void> {
-  runNew(`${claudeBin()} ${shellQuote(text)}${rcFlag()}`);
+  runNew(`${claudeBin()} ${shellQuote(text)}`);
 }
 
 /** Run a bare claude subcommand (e.g. `auth login`) in a fresh terminal. */
