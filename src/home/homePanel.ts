@@ -280,7 +280,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <button class="btn" id="browseAgents" title="Browse and spawn any bundled or custom agent">Launch an agent <span class="val" id="vAgents">—</span></button>
         <button class="btn" id="skillsPicker" title="Browse and load any registered skill">Load a skill <span class="val" id="vSkills">—</span></button>
         <button class="btn" id="cmdPicker" title="Browse and run any /aios: command">Run a command <span class="val" id="vCommands">—</span></button>
-        <button class="btn" id="spawnWorker" title="Spawn a fresh named worker session">Spawn any worker <span class="k">adj-animal</span></button>
+        <button class="btn" id="spawnWorker" title="Spawn a session you name (e.g. feat-glass-menu) — or leave the name blank for a random handle — with an optional task">Spawn a session <span class="k">name it</span></button>
 
         <p class="ctitle">Agents running</p>
         <button class="btn" id="manageAgents">Running <span class="val" id="vRunning">0</span></button>
