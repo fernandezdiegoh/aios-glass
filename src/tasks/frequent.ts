@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
-import { launchSpawn, launchAios, launchSkill } from '../rituals/runner';
+import { launchSpawn, launchAios, launchSkill, revealAgentTerminal } from '../rituals/runner';
+import { listRunningAgents } from '../agents/running';
 import { discoverAgents } from '../agents/agents';
 import { discoverCommands } from '../aios/commands';
 import { discoverSkills } from '../capabilities/capabilities';
@@ -72,12 +73,41 @@ async function runTask(t: FreqTask): Promise<void> {
     if (seed === undefined) return; // cancelled
   }
   const s = seed?.trim() || undefined;
-  // Agents spawn a named worker (new session) with the task. Commands + skills
-  // run IN-SESSION via runInSession — honoring Terminal Control (ask/active) and
-  // the live-Claude detection, exactly like "Load a skill".
-  if (t.kind === 'agent') await launchSpawn(t.target, s);
-  else if (t.kind === 'command') await launchAios(t.target, s);
-  else await launchSkill(t.target, s);
+
+  // Commands + skills run IN-SESSION via runInSession — honoring Terminal Control
+  // (ask/active) + live-Claude detection, exactly like "Load a skill".
+  if (t.kind === 'command') { await launchAios(t.target, s); return; }
+  if (t.kind === 'skill') { await launchSkill(t.target, s); return; }
+
+  // Agents spawn a named worker. Offer a name (prefilled with the agent) so you
+  // can run several side by side — a renamed session still loads the agent via
+  // the wrapper's fuzzy/keyword match (e.g. email-john → email-drafter).
+  const raw = await vscode.window.showInputBox({
+    title: t.label,
+    prompt: 'Name this session — Enter to accept, or rename to run several side by side',
+    value: t.target,
+    ignoreFocusOut: true,
+    validateInput: (v) => {
+      const x = v.trim();
+      if (!x) return undefined; // blank → falls back to the agent name
+      return /^[a-z0-9][a-z0-9-]*$/.test(x) ? undefined : 'Lowercase letters, numbers and hyphens only (e.g. email-john).';
+    }
+  });
+  if (raw === undefined) return; // cancelled
+  const name = raw.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '') || t.target;
+
+  // Collision guard: a live session with this name shares respawn/session files.
+  const live = (await listRunningAgents()).find((a) => a.name === name);
+  if (live) {
+    const choice = await vscode.window.showQuickPick(
+      [{ label: '$(eye) Reveal it', id: 'reveal' }, { label: '$(add) Spawn anyway', id: 'spawn' }],
+      { title: `"${name}" is already running (pid ${live.pid})`, placeHolder: 'It would share the same session files — what do you want?' }
+    );
+    if (!choice) return;
+    if (choice.id === 'reveal') { await revealAgentTerminal(name, live.pid); return; }
+  }
+
+  await launchSpawn(name, s);
 }
 
 type MenuItem = vscode.QuickPickItem & { task?: FreqTask; add?: boolean };
