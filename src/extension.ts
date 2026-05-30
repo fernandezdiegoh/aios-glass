@@ -129,6 +129,15 @@ export function activate(context: vscode.ExtensionContext): void {
     })
   );
 
+  // Always-visible reopen button — survives moving the view to the secondary
+  // side bar (which empties + hides the activity-bar container icon).
+  const statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
+  statusItem.text = '$(home) AIOS Glass';
+  statusItem.tooltip = 'Open AIOS Glass';
+  statusItem.command = 'aios.openHome';
+  statusItem.show();
+  context.subscriptions.push(statusItem);
+
   // First-run: open the Getting Started walkthrough once.
   if (!context.globalState.get('aios.walkthroughShown')) {
     void context.globalState.update('aios.walkthroughShown', true);
