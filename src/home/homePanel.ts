@@ -220,12 +220,6 @@ export class HomePanel {
         <table><thead><tr id="dow"></tr></thead><tbody id="cal"></tbody></table>
         <p class="muted">Click to read · ⌘/Ctrl-click to edit.</p>
       </section>
-
-      <section class="card">
-        <p class="ctitle">Personalizations</p>
-        <button class="btn" data-doc="intent">Intent &amp; autonomy <span class="k">INTENT.md</span></button>
-        <button class="btn" data-doc="user">Your config <span class="k">USER.md</span></button>
-      </section>
     </div>
 
     <div class="col">
@@ -239,18 +233,16 @@ export class HomePanel {
       </section>
 
       <section class="card">
+        <p class="ctitle">Agents running</p>
+        <button class="btn" id="manageAgents">Running <span class="val" id="vRunning">0</span></button>
+        <p class="muted" id="runningList">no agents running</p>
+      </section>
+
+      <section class="card">
         <p class="ctitle">Spaces</p>
         <button class="btn" id="companyAction">Companies <span class="val" id="vCompanies">—</span></button>
         <button class="btn" id="collaborateAction">Collaboration <span class="val" id="vCollab">—</span></button>
         <p class="muted" id="spacesList">mount · sync · invite · add-project</p>
-      </section>
-    </div>
-
-    <div class="col">
-      <section class="card">
-        <p class="ctitle">Agents running</p>
-        <button class="btn" id="manageAgents">Running <span class="val" id="vRunning">0</span></button>
-        <p class="muted" id="runningList">no agents running</p>
       </section>
     </div>
 
@@ -264,6 +256,12 @@ export class HomePanel {
         <button class="btn add" data-create="hook">＋ New hook</button>
         <button class="btn add" data-create="mcp">＋ New MCP</button>
         <p class="muted">Each launches the AIOS builder — it interviews you, pulls best practices, and scaffolds under <code>custom/</code>.</p>
+      </section>
+
+      <section class="card">
+        <p class="ctitle">Personalizations</p>
+        <button class="btn" data-doc="intent">Intent &amp; autonomy <span class="k">INTENT.md</span></button>
+        <button class="btn" data-doc="user">Your config <span class="k">USER.md</span></button>
       </section>
     </div>
   </div>
