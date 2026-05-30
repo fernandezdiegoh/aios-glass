@@ -206,7 +206,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <button class="btn" data-ritual="today">Plan my day <span class="k">/today</span></button>
         <button class="btn" data-ritual="close-session">Close session <span class="k">/close-session</span></button>
         <button class="btn" data-ritual="close-day">Close the day <span class="k">/close-day</span></button>
-        <p class="muted">Three commands compound the whole system. The framework routes and self-updates — but what compounds is the discipline behind these three.</p>
+        <p class="muted">Three commands compound the whole system — build the discipline, enjoy the returns.</p>
       </section>
 
       <section class="card">
