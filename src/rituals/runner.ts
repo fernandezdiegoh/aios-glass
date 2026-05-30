@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { AiosCommand, discoverCommands, expandHome, resolveCommandsDir } from '../aios/commands';
 import * as path from 'path';
+import { execFile } from 'child_process';
 
 /**
  * The core "glass" mechanic: a click launches an existing AIOS command via
@@ -129,6 +130,24 @@ export async function launchResume(): Promise<void> {
 /** Kill a running spawned worker via spawn-kill. */
 export async function launchKill(name: string): Promise<void> {
   runNew(`spawn-kill ${name}`);
+}
+
+/**
+ * Reveal a running worker's terminal: an integrated terminal renamed to the
+ * agent if present, else (macOS) bring its Terminal.app window to the front.
+ */
+export async function revealAgentTerminal(name: string): Promise<void> {
+  const t = vscode.window.terminals.find((t) => t.name === name || t.name.includes(name));
+  if (t) {
+    t.show(false);
+    return;
+  }
+  if (process.platform === 'darwin') {
+    const osa = `tell application "Terminal"\n activate\n try\n set index of (first window whose name contains "${name}") to 1\n end try\nend tell`;
+    execFile('osascript', ['-e', osa], () => { /* best-effort */ });
+  } else {
+    void vscode.window.showInformationMessage(`AIOS Glass: couldn't find an integrated terminal named "${name}".`);
+  }
 }
 
 /** Launch native Claude with a natural-language prompt (builder flows) — fresh terminal. */

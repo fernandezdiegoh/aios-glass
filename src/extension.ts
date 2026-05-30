@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
-import { runRitual, launchAios, runRitualPicker, launchResume, launchKill } from './rituals/runner';
+import { runRitual, launchAios, runRitualPicker, launchResume, launchKill, revealAgentTerminal } from './rituals/runner';
 import { AiosCommand, resolveCommandsDir } from './aios/commands';
 import { HomeViewProvider } from './home/homePanel';
 import { spawnAgentFlow, spawnWorker } from './agents/spawn';
@@ -83,16 +83,29 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('aios.manageAgents', async () => {
       const running = await listRunningAgents();
       if (running.length === 0) {
-        void vscode.window.showInformationMessage('AIOS Glass: no running agents detected.');
+        void vscode.window.showInformationMessage('AIOS Glass: no running sessions detected.');
         return;
       }
       const pick = await vscode.window.showQuickPick(
-        running.map((a) => ({ label: a.name, description: `pid ${a.pid}`, name: a.name })),
-        { title: 'Running agents', placeHolder: 'Pick an agent to manage' }
+        running.map((a) => ({
+          label: a.name,
+          description: `pid ${a.pid}${a.spawned ? '' : ' · not spawn-managed'}`,
+          agent: a
+        })),
+        { title: 'Running sessions', placeHolder: 'Pick a session' }
       );
       if (!pick) return;
-      const action = await vscode.window.showQuickPick(['Kill (spawn-kill)'], { title: pick.name });
-      if (action) await launchKill(pick.name);
+
+      const actions = [
+        { label: '$(eye) Reveal terminal', id: 'reveal' },
+        { label: '$(copy) Copy name', id: 'copy' },
+        ...(pick.agent.spawned ? [{ label: '$(trash) Kill (spawn-kill)', id: 'kill' }] : [])
+      ];
+      const action = await vscode.window.showQuickPick(actions, { title: pick.agent.name, placeHolder: 'Action' });
+      if (!action) return;
+      if (action.id === 'reveal') await revealAgentTerminal(pick.agent.name);
+      else if (action.id === 'copy') { await vscode.env.clipboard.writeText(pick.agent.name); void vscode.window.showInformationMessage(`Copied “${pick.agent.name}”.`); }
+      else if (action.id === 'kill') await launchKill(pick.agent.name);
     }),
 
     vscode.commands.registerCommand('aios.runRitual', (cmd: AiosCommand) => runRitual(cmd)),
