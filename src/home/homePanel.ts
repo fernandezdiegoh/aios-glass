@@ -163,7 +163,9 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   .btn .k{color:var(--subtle); font-size:12px; margin-left:6px; font-family:var(--mono)}
   .btn .val{float:right; color:var(--accent); font-family:var(--mono); font-size:12px}
   .runlist{margin:2px 0 8px; padding:0 2px}
-  .runitem{display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--ink); padding:2px 0}
+  .runitem{display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--ink); padding:3px 6px; border-radius:6px; cursor:pointer}
+  .runitem:hover{background:var(--surface-2)}
+  .runitem:focus-visible{outline:1px solid var(--accent); outline-offset:0}
   .runitem .k{margin-left:0; font-size:11px}
   .runitem .dot{width:7px; height:7px; border-radius:50%; flex:0 0 auto; background:var(--subtle)}
   .runitem .dot.busy{background:#f5a623; box-shadow:0 0 0 2px color-mix(in srgb, #f5a623 22%, transparent)}
@@ -299,6 +301,15 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   document.querySelectorAll('[data-create]').forEach((b) =>
     b.addEventListener('click', () => run('aios.createCustom', b.getAttribute('data-create'))));
 
+  // Click (or Enter) a running-session row → reveal its terminal. Delegated so
+  // it survives the list re-rendering on every refresh.
+  const runningList = document.getElementById('runningList');
+  if (runningList) {
+    const reveal = (el) => { if (!el) return; const n = el.getAttribute('data-name'); const p = Number(el.getAttribute('data-pid')) || undefined; if (n) run('aios.revealAgent', n, p); };
+    runningList.addEventListener('click', (ev) => reveal(ev.target.closest('.runitem')));
+    runningList.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); reveal(ev.target.closest('.runitem')); } });
+  }
+
   document.getElementById('launchPrimary').addEventListener('click', () => run('aios.launchPrimary'));
   document.getElementById('help').addEventListener('click', () => run('aios.openDoc', 'cheatsheet'));
   document.getElementById('spawnWorker').addEventListener('click', () => run('aios.spawnWorker'));
@@ -344,7 +355,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         list.innerHTML = r.map((a) => {
           const s = statusInfo(a.status);
           const nm = (a.name || '(unnamed)').replace(/</g,'&lt;');
-          return '<div class="runitem" title="' + s.title + '"><span class="dot ' + s.cls + '"></span>' + nm + '<span class="k"> · ' + s.label + '</span></div>';
+          return '<div class="runitem" role="button" tabindex="0" data-name="' + nm + '" data-pid="' + (a.pid||'') + '" title="' + s.title + ' — click to reveal its terminal"><span class="dot ' + s.cls + '"></span>' + nm + '<span class="k"> · ' + s.label + '</span></div>';
         }).join('');
       }
     } else if (msg.type === 'updateStatus'){

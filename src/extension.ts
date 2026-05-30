@@ -104,6 +104,12 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('aios.launchPrimary', () => launchPrimary(primaryName())),
     vscode.commands.registerCommand('aios.resume', () => launchResume()),
 
+    // Reveal a running session's terminal directly (used by clicking a name in
+    // the Home running-agents list). name + pid match by process-tree ancestry.
+    vscode.commands.registerCommand('aios.revealAgent', (name?: string, pid?: number) => {
+      if (typeof name === 'string') return revealAgentTerminal(name, typeof pid === 'number' ? pid : undefined);
+    }),
+
     vscode.commands.registerCommand('aios.manageAgents', async () => {
       const running = await listRunningAgents();
       if (running.length === 0) {
