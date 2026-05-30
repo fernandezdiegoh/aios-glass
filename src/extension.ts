@@ -132,7 +132,7 @@ export function activate(context: vscode.ExtensionContext): void {
   // Always-visible reopen button — survives moving the view to the secondary
   // side bar (which empties + hides the activity-bar container icon).
   const statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
-  statusItem.text = '$(home) AIOS Glass';
+  statusItem.text = '$(aios-mark) AIOS Glass';
   statusItem.tooltip = 'Open AIOS Glass';
   statusItem.command = 'aios.openHome';
   statusItem.show();

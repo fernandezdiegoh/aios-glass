@@ -51,6 +51,15 @@
         }
       ]
     },
+    "icons": {
+      "aios-mark": {
+        "description": "AIOS mark",
+        "default": {
+          "fontPath": "media/font/aios-icons.woff",
+          "fontCharacter": "\\F101"
+        }
+      }
+    },
     "viewsWelcome": [
       {
         "view": "aios.rituals",
