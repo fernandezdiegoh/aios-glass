@@ -3,9 +3,10 @@ import {
   MODEL_OPTIONS, MODE_OPTIONS, TERMINAL_OPTIONS,
   setGlobalModel, setMode, setTerminalMode,
   currentModel, currentMode, currentTerminalMode, modelLabel, currentAccount,
-  remoteControlOn, setRemoteControl
+  remoteControlOn, setRemoteControl,
+  currentAnthropicAccount, anthropicAccounts
 } from './config';
-import { launchClaude, launchInSession } from '../rituals/runner';
+import { launchClaude, launchInSession, launchAccountSwap } from '../rituals/runner';
 
 /** The cog menu — Claude account, model, permission mode, terminal mode. */
 export async function openConfigMenu(): Promise<void> {
@@ -21,6 +22,7 @@ export async function openConfigMenu(): Promise<void> {
       { label: '$(check-all) Fewer permission prompts', description: '/fewer-permission-prompts', id: 'fewerperms' },
       { label: '$(clock) Schedule work', description: '/schedule', id: 'schedule' },
       { label: '', kind: vscode.QuickPickItemKind.Separator, id: 'sep-auth' },
+      { label: '$(arrow-swap) Swap account', description: currentAnthropicAccount() || 'not signed in', id: 'swap' },
       { label: '$(account) Login', description: account, id: 'login' },
       { label: '$(sign-out) Logout', id: 'logout' },
       { label: '$(info) Auth status', id: 'status' }
@@ -62,6 +64,20 @@ export async function openConfigMenu(): Promise<void> {
     case 'goal': return launchInSession('/goal');
     case 'fewerperms': return launchInSession('/fewer-permission-prompts');
     case 'schedule': return launchInSession('/schedule');
+    case 'swap': {
+      const cur = currentAnthropicAccount();
+      const others = anthropicAccounts().filter((a) => a && a !== cur);
+      if (!others.length) {
+        void vscode.window.showInformationMessage(`Only one Anthropic account is configured${cur ? ` (${cur})` : ''}. Add more under USER.md → ## Anthropic accounts.`);
+        return;
+      }
+      const pick = await vscode.window.showQuickPick(others, {
+        title: `Swap account — now: ${cur || 'unknown'}`,
+        placeHolder: 'Switch to… (silent — claude-switch)'
+      });
+      if (pick) await launchAccountSwap(pick);
+      return;
+    }
     case 'login': return launchClaude('auth login');
     case 'logout': return launchClaude('auth logout');
     case 'status': return launchClaude('auth status');

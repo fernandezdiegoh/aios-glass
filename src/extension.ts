@@ -142,9 +142,13 @@ export function activate(context: vscode.ExtensionContext): void {
       ed.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.AtTop);
     }),
 
-    // Open a produced deliverable (from the "Recent outputs" card) with its default viewer.
+    // Open a produced deliverable (from the "Recent outputs" card). HTML opens
+    // RENDERED in the browser (see it as it looks, no dependency); everything
+    // else opens in the editor.
     vscode.commands.registerCommand('aios.openOutput', (file?: string) => {
-      if (typeof file === 'string') return vscode.commands.executeCommand('vscode.open', vscode.Uri.file(file));
+      if (typeof file !== 'string') return;
+      if (/\.html?$/i.test(file)) return vscode.env.openExternal(vscode.Uri.file(file));
+      return vscode.commands.executeCommand('vscode.open', vscode.Uri.file(file));
     }),
 
     // Ingest content — ask for the source(s), then run /aios:ingest in-session.

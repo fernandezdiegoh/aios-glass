@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { frameworkRoot } from './vault';
 
 /**
  * Read/write Claude Code's own global configuration. Glass surfaces these as
@@ -11,6 +12,32 @@ import * as vscode from 'vscode';
 
 const globalSettingsPath = (): string => path.join(os.homedir(), '.claude', 'settings.json');
 const claudeJsonPath = (): string => path.join(os.homedir(), '.claude.json');
+
+/** The currently signed-in Anthropic account email (from ~/.claude.json). */
+export function currentAnthropicAccount(): string {
+  try {
+    const d = JSON.parse(fs.readFileSync(claudeJsonPath(), 'utf8'));
+    return d?.oauthAccount?.emailAddress || '';
+  } catch { return ''; }
+}
+
+/** Accounts listed in USER.md → "## Anthropic accounts" (numbered `email` rows). */
+export function anthropicAccounts(): string[] {
+  const root = frameworkRoot();
+  if (!root) return [];
+  let md: string;
+  try { md = fs.readFileSync(path.join(root, 'USER.md'), 'utf8'); } catch { return []; }
+  const out: string[] = [];
+  let inSection = false;
+  for (const line of md.split(/\r?\n/)) {
+    if (/^##\s+Anthropic accounts/i.test(line)) { inSection = true; continue; }
+    if (inSection && /^##\s/.test(line)) break;
+    if (!inSection) continue;
+    const m = line.match(/^\s*\d+\.\s*`([^`]+)`/); // "1. `j@sovra.io` — primary…"
+    if (m) out.push(m[1].trim());
+  }
+  return out;
+}
 
 export interface ModelOption {
   label: string;

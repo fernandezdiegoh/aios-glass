@@ -353,3 +353,8 @@ export async function launchPrompt(text: string): Promise<void> {
 export async function launchClaude(subcommand: string): Promise<void> {
   runNew(`${claudeBin()} ${subcommand}`);
 }
+
+/** Silent account swap via the claude-switch shell function (Keychain + ~/.claude.json). */
+export async function launchAccountSwap(email: string): Promise<void> {
+  runNew(`claude-switch ${shellQuote(email)}`, { name: 'account-swap', icon: 'account', color: 'terminal.ansiMagenta' });
+}
