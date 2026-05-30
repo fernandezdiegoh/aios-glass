@@ -130,9 +130,16 @@ export function activate(context: vscode.ExtensionContext): void {
       if (typeof name === 'string') return disposeAgentTerminal(name, typeof pid === 'number' ? pid : undefined);
     }),
 
-    // Open an observed-context file in preview (from the "What Claude's learned" card).
-    vscode.commands.registerCommand('aios.openLearning', (file?: string) => {
-      if (typeof file === 'string') return vscode.commands.executeCommand('markdown.showPreview', vscode.Uri.file(file));
+    // Open an observed file at the exact entry (from the "What Claude's learned"
+    // card) — jumps to the specific heading line, not the top of the file.
+    vscode.commands.registerCommand('aios.openLearning', async (file?: string, line?: number) => {
+      if (typeof file !== 'string') return;
+      const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
+      const ed = await vscode.window.showTextDocument(doc, { preview: true });
+      const ln = typeof line === 'number' && line >= 0 ? line : 0;
+      const pos = new vscode.Position(ln, 0);
+      ed.selection = new vscode.Selection(pos, pos);
+      ed.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.AtTop);
     }),
 
     // Open a produced deliverable (from the "Recent outputs" card) with its default viewer.

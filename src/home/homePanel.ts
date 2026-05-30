@@ -58,7 +58,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       const watcher = vscode.workspace.createFileSystemWatcher(
         new vscode.RelativePattern(vscode.Uri.file(path.join(v, '01 - calendar')), '**/*.md')
       );
-      const onNote = () => this.postState();
+      const onNote = () => { this.postState(); this.post({ type: 'calendarDirty' }); };
       watcher.onDidChange(onNote);
       watcher.onDidCreate(onNote);
       watcher.onDidDelete(onNote);
@@ -155,7 +155,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       observed: countNotes('observed'),
       projects: countNotes('projects'),
       goAgents: countAgentSuggestions(),
-      learnings: recentLearnings(4),
+      learnings: recentLearnings(4).map((l) => ({ title: l.title, date: l.date, source: l.source, file: l.file, line: l.line })),
       closeLoop: closeLoopNeeded(),
       outputs: recentOutputs(6).map((o) => ({ name: o.name, group: o.group, path: o.path }))
     });
@@ -457,7 +457,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   document.getElementById('closeNudge').addEventListener('click', () => vscode.postMessage({ type: 'ritual', name: 'close-day' }));
   document.getElementById('learnList').addEventListener('click', (ev) => {
     const it = ev.target.closest('.learnitem');
-    if (it && it.getAttribute('data-file')) run('aios.openLearning', it.getAttribute('data-file'));
+    if (it && it.getAttribute('data-file')) run('aios.openLearning', it.getAttribute('data-file'), Number(it.getAttribute('data-line')) || 0);
   });
   document.getElementById('outputList').addEventListener('click', (ev) => {
     const it = ev.target.closest('.learnitem');
@@ -541,7 +541,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       const ll = msg.learnings || [];
       document.getElementById('learnList').innerHTML = ll.map((x) => {
         const t = (x.title || '').replace(/</g,'&lt;');
-        return '<div class="learnitem" data-file="' + (x.file||'') + '" title="' + x.source + ' · ' + x.date + ' — click to read">'
+        return '<div class="learnitem" data-file="' + (x.file||'') + '" data-line="' + (x.line||0) + '" title="' + x.source + ' · ' + x.date + ' — click to read">'
           + '<span class="lsrc ' + x.source + '">' + x.source + '</span><span class="ltitle">' + t + '</span><span class="ldate">' + (x.date||'').slice(5) + '</span></div>';
       }).join('');
       document.getElementById('learnHint').style.display = ll.length ? '' : 'none';
@@ -582,6 +582,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       else if (msg.state === 'available'){ b.innerHTML = DOWN; b.className = 'hbadge upd'; b.title = 'Updates available — click to run /aios:update' + fw; }
       else { b.innerHTML = DASH; b.className = 'hbadge'; b.title = 'Status unknown' + fw; }
     } else if (msg.type === 'month'){ renderMonth(msg.data); }
+    else if (msg.type === 'calendarDirty'){ if (cur.year) vscode.postMessage({ type: 'navMonth', year: cur.year, month: cur.month }); }
   });
 
   // Map a session's registry status → {dot color class, friendly label, tooltip}.

@@ -3,7 +3,7 @@ import * as path from 'path';
 import { vaultRoot } from '../home/vault';
 
 /** A recent thing Claude noticed/learned — for the "What Claude's learned" card. */
-export interface Learning { title: string; date: string; source: string; file: string; }
+export interface Learning { title: string; date: string; source: string; file: string; line: number; }
 
 const SOURCES: { file: string; label: string }[] = [
   { file: 'session-insights.md', label: 'noticed' },
@@ -35,16 +35,17 @@ export function recentLearnings(limit = 4): Learning[] {
   const out: Learning[] = [];
   for (const s of SOURCES) {
     let md: string;
-    try { md = fs.readFileSync(path.join(dir, s.file), 'utf8'); } catch { continue; }
-    for (const line of md.split(/\r?\n/)) {
+    const fpath = path.join(dir, s.file);
+    try { md = fs.readFileSync(fpath, 'utf8'); } catch { continue; }
+    md.split(/\r?\n/).forEach((line, idx) => {
       const m = line.match(/^###\s+(.+)$/);
-      if (!m) continue;
+      if (!m) return;
       const dates = m[1].match(/20\d\d-\d\d-\d\d/g);
-      if (!dates) continue;
+      if (!dates) return;
       const date = dates.slice().sort()[dates.length - 1]; // latest date referenced in the header
       const title = cleanTitle(m[1]);
-      if (title) out.push({ title: title.slice(0, 96), date, source: s.label, file: path.join(dir, s.file) });
-    }
+      if (title) out.push({ title: title.slice(0, 96), date, source: s.label, file: fpath, line: idx });
+    });
   }
   return out.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, limit);
 }
