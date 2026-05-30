@@ -96,6 +96,12 @@ async function runInSession(slash: string, style?: TermStyle): Promise<void> {
   // token, so the session shows correctly in Glass's running list — session name
   // = terminal name. (No --remote-control: governed globally by settings.json.)
   const n = style?.name;
+  // A *new* terminal was already named at creation. When we're reusing an
+  // existing (Claude-less) terminal, rename its tab to match — we just show()'d
+  // it so it's the active terminal, which is what renameWithArg acts on.
+  if (!target.isNew && n) {
+    try { await vscode.commands.executeCommand('workbench.action.terminal.renameWithArg', { name: n }); } catch { /* command unavailable — best effort */ }
+  }
   const nameArg = n && /^[a-z0-9][a-z0-9-]*$/.test(n) ? `--name ${n} ` : '';
   target.terminal.sendText(`${claudeBin()} ${nameArg}${shellQuote(slash)}`);
 }
