@@ -354,7 +354,21 @@ export async function launchClaude(subcommand: string): Promise<void> {
   runNew(`${claudeBin()} ${subcommand}`);
 }
 
-/** Silent account swap via the claude-switch shell function (Keychain + ~/.claude.json). */
+/**
+ * Silent account swap — runs `claude-identity.sh switch <email>` HEADLESSLY (no
+ * terminal): it swaps the Keychain creds + ~/.claude.json oauthAccount in place,
+ * logs to ~/.claude/swap-log.jsonl, and the statusline (context-monitor.py)
+ * shows the swap banner for its TTL. Nothing restarts; in-session work continues.
+ */
 export async function launchAccountSwap(email: string): Promise<void> {
-  runNew(`claude-switch ${shellQuote(email)}`, { name: 'account-swap', icon: 'account', color: 'terminal.ansiMagenta' });
+  const root = frameworkRoot();
+  if (!root) { void vscode.window.showWarningMessage('AIOS Glass: framework path not found — cannot swap account.'); return; }
+  const script = path.join(root, 'hooks', 'claude-identity', 'claude-identity.sh');
+  return new Promise((resolve) => {
+    execFile('bash', [script, 'switch', email], { timeout: 20000 }, (err, _out, stderr) => {
+      if (err) void vscode.window.showWarningMessage(`AIOS Glass: account swap failed — ${(stderr || err.message).slice(0, 160)}`);
+      else vscode.window.setStatusBarMessage(`$(arrow-swap) Swapped to ${email}`, 5000);
+      resolve();
+    });
+  });
 }
