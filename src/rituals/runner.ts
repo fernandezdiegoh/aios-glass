@@ -90,6 +90,11 @@ export async function launchAios(name: string, args?: string): Promise<void> {
   await launchSlash(`/aios:${name}${args ? ` ${args}` : ''}`);
 }
 
+/** Invoke a skill in native Claude (skills are triggered as `/<skill-name>`). */
+export async function launchSkill(name: string): Promise<void> {
+  await launchSlash(`/${name}`);
+}
+
 /** Launch native Claude with a natural-language prompt (used by "create new" flows). */
 export async function launchPrompt(text: string): Promise<void> {
   const claude = claudeBin();

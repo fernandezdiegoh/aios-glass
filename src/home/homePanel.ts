@@ -144,9 +144,9 @@ export class HomePanel {
   .hbadge.ok{color:var(--ok); border-color:rgba(90,209,154,.4)}
   .hbadge.upd{color:var(--accent); border-color:var(--accent-line); cursor:pointer}
   .hbadge.upd:hover{background:var(--accent-glow)}
-  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; align-items:start; grid-auto-flow:row dense}
+  .cols{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; align-items:start}
+  .col{display:flex; flex-direction:column; gap:16px; min-width:0}
   .card{background:var(--surface-1); border:1px solid var(--line); border-radius:16px; padding:18px}
-  .card.cal{grid-row:span 2}
   .card.hero{border-color:var(--accent-line)}
   .ctitle{font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.14em; color:var(--subtle);
     margin:0 0 14px; display:flex; align-items:center; gap:8px}
@@ -191,71 +191,81 @@ export class HomePanel {
     <div class="headright">
       <span class="greet" id="greet"></span>
       <button class="hbadge" id="updBadge" title="Framework status">checking…</button>
+      <button class="cog" id="help" title="Cheatsheet">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.8 2.8 0 0 1 5.4 1c0 1.9-2.6 2.2-2.6 3.8"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"/></svg>
+      </button>
       <button class="cog" id="cog" title="Config">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96a.5.5 0 0 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
       </button>
     </div>
   </header>
 
-  <div class="grid">
-    <section class="card hero">
-      <p class="ctitle">Daily ritual loop</p>
-      <button class="btn" data-ritual="today">Plan my day <span class="k">/today</span></button>
-      <button class="btn" data-ritual="close-session">Close session <span class="k">/close-session</span></button>
-      <button class="btn" data-ritual="close-day">Close the day <span class="k">/close-day</span></button>
-      <p class="muted">Three commands carry the system — work → close-session → close-day → tomorrow it's smarter.</p>
-    </section>
+  <div class="cols">
+    <div class="col">
+      <section class="card hero">
+        <p class="ctitle">Daily ritual loop</p>
+        <button class="btn" data-ritual="today">Plan my day <span class="k">/today</span></button>
+        <button class="btn" data-ritual="close-session">Close session <span class="k">/close-session</span></button>
+        <button class="btn" data-ritual="close-day">Close the day <span class="k">/close-day</span></button>
+        <p class="muted">Three commands carry the system — work → close-session → close-day → tomorrow it's smarter.</p>
+      </section>
 
-    <section class="card cal">
-      <p class="ctitle">Calendar</p>
-      <div class="calhead">
-        <button class="nav" id="prev" aria-label="Previous month">‹</button>
-        <span class="label" id="calLabel">—</span>
-        <button class="nav" id="next" aria-label="Next month">›</button>
-      </div>
-      <table><thead><tr id="dow"></tr></thead><tbody id="cal"></tbody></table>
-      <p class="muted">Click to read · ⌘/Ctrl-click to edit.</p>
-    </section>
+      <section class="card">
+        <p class="ctitle">Calendar</p>
+        <div class="calhead">
+          <button class="nav" id="prev" aria-label="Previous month">‹</button>
+          <span class="label" id="calLabel">—</span>
+          <button class="nav" id="next" aria-label="Next month">›</button>
+        </div>
+        <table><thead><tr id="dow"></tr></thead><tbody id="cal"></tbody></table>
+        <p class="muted">Click to read · ⌘/Ctrl-click to edit.</p>
+      </section>
 
-    <section class="card">
-      <p class="ctitle">Quick</p>
-      <button class="btn" id="browseAgents">Browse agents <span class="val" id="vAgents">—</span></button>
-      <button class="btn" id="skillsPicker">Browse skills <span class="val" id="vSkills">—</span></button>
-      <button class="btn" id="cmdPicker">Run a command <span class="val" id="vCommands">—</span></button>
-      <button class="btn" id="resume">Resume a session <span class="k">--resume</span></button>
-    </section>
+      <section class="card">
+        <p class="ctitle">Personalizations</p>
+        <button class="btn" data-doc="intent">Intent &amp; autonomy <span class="k">INTENT.md</span></button>
+        <button class="btn" data-doc="user">Your config <span class="k">USER.md</span></button>
+      </section>
+    </div>
 
-    <section class="card">
-      <p class="ctitle">Agents running</p>
-      <button class="btn" id="manageAgents">Running <span class="val" id="vRunning">0</span></button>
-      <p class="muted" id="runningList">no agents running</p>
-    </section>
+    <div class="col">
+      <section class="card">
+        <p class="ctitle">Quick</p>
+        <button class="btn" id="browseAgents">Browse agents <span class="val" id="vAgents">—</span></button>
+        <button class="btn" id="skillsPicker">Browse skills <span class="val" id="vSkills">—</span></button>
+        <button class="btn" id="cmdPicker">Run a command <span class="val" id="vCommands">—</span></button>
+        <button class="btn" id="spawnWorker">Spawn a worker <span class="k">adj-animal</span></button>
+        <button class="btn" id="resume">Resume a session <span class="k">--resume</span></button>
+      </section>
 
-    <section class="card">
-      <p class="ctitle">Spaces</p>
-      <button class="btn" id="companyAction">Companies <span class="val" id="vCompanies">—</span></button>
-      <button class="btn" id="collaborateAction">Collaboration <span class="val" id="vCollab">—</span></button>
-      <p class="muted" id="spacesList">mount · sync · invite · add-project</p>
-    </section>
+      <section class="card">
+        <p class="ctitle">Spaces</p>
+        <button class="btn" id="companyAction">Companies <span class="val" id="vCompanies">—</span></button>
+        <button class="btn" id="collaborateAction">Collaboration <span class="val" id="vCollab">—</span></button>
+        <p class="muted" id="spacesList">mount · sync · invite · add-project</p>
+      </section>
+    </div>
 
-    <section class="card">
-      <p class="ctitle">Create custom</p>
-      <button class="btn add" data-create="agent">＋ New agent</button>
-      <button class="btn add" data-create="skill">＋ New skill</button>
-      <button class="btn add" data-create="plugin">＋ New plugin</button>
-      <button class="btn add" data-create="command">＋ New command</button>
-      <button class="btn add" data-create="template">＋ New template</button>
-      <button class="btn add" data-create="hook">＋ New hook</button>
-      <button class="btn add" data-create="mcp">＋ New MCP</button>
-      <p class="muted">Each launches the AIOS builder — it interviews you, pulls best practices, and scaffolds under <code>custom/</code>.</p>
-    </section>
+    <div class="col">
+      <section class="card">
+        <p class="ctitle">Agents running</p>
+        <button class="btn" id="manageAgents">Running <span class="val" id="vRunning">0</span></button>
+        <p class="muted" id="runningList">no agents running</p>
+      </section>
+    </div>
 
-    <section class="card">
-      <p class="ctitle">Context</p>
-      <button class="btn" data-doc="cheatsheet">Cheatsheet <span class="k">CHEATSHEET.md</span></button>
-      <button class="btn" data-doc="intent">Intent &amp; autonomy <span class="k">INTENT.md</span></button>
-      <button class="btn" data-doc="user">Your config <span class="k">USER.md</span></button>
-    </section>
+    <div class="col">
+      <section class="card">
+        <p class="ctitle">Create</p>
+        <button class="btn add" data-create="agent">＋ New agent</button>
+        <button class="btn add" data-create="skill">＋ New skill</button>
+        <button class="btn add" data-create="plugin">＋ New plugin</button>
+        <button class="btn add" data-create="template">＋ New template</button>
+        <button class="btn add" data-create="hook">＋ New hook</button>
+        <button class="btn add" data-create="mcp">＋ New MCP</button>
+        <p class="muted">Each launches the AIOS builder — it interviews you, pulls best practices, and scaffolds under <code>custom/</code>.</p>
+      </section>
+    </div>
   </div>
 
 <script nonce="${nonce}">
@@ -271,6 +281,8 @@ export class HomePanel {
     b.addEventListener('click', () => run('aios.createCustom', b.getAttribute('data-create'))));
 
   document.getElementById('cog').addEventListener('click', () => run('aios.openConfigMenu'));
+  document.getElementById('help').addEventListener('click', () => run('aios.openDoc', 'cheatsheet'));
+  document.getElementById('spawnWorker').addEventListener('click', () => run('aios.spawnWorker'));
   document.getElementById('resume').addEventListener('click', () => run('aios.resume'));
   document.getElementById('cmdPicker').addEventListener('click', () => run('aios.runRitualPicker'));
   document.getElementById('manageAgents').addEventListener('click', () => run('aios.manageAgents'));

@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { launchPrompt } from '../rituals/runner';
 
-export type CreateKind = 'agent' | 'skill' | 'plugin' | 'command' | 'template' | 'hook' | 'mcp';
+export type CreateKind = 'agent' | 'skill' | 'plugin' | 'template' | 'hook' | 'mcp';
 
 interface KindSpec {
   label: string;
@@ -25,11 +25,6 @@ const SPECS: Record<CreateKind, KindSpec> = {
     path: 'plugins/custom/{name}/',
     guidance: 'Follow CLAUDE.md plugin conventions: .claude-plugin/plugin.json + a starter command; register in .claude-plugin/marketplace.json.'
   },
-  command: {
-    label: 'Command',
-    path: 'plugins/custom/{plugin}/commands/{name}.md',
-    guidance: 'Operator commands live in your own plugin (never inside aios). Create or extend a custom plugin and add commands/{name}.md per CLAUDE.md.'
-  },
   template: {
     label: 'Template',
     path: 'templates/custom/{name}',
@@ -47,7 +42,7 @@ const SPECS: Record<CreateKind, KindSpec> = {
   }
 };
 
-export const CREATE_KINDS: CreateKind[] = ['agent', 'skill', 'plugin', 'command', 'template', 'hook', 'mcp'];
+export const CREATE_KINDS: CreateKind[] = ['agent', 'skill', 'plugin', 'template', 'hook', 'mcp'];
 
 /**
  * Launch the AIOS builder for a new custom element. Rather than a one-shot

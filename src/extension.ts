@@ -4,7 +4,7 @@ import { runRitual } from './rituals/runner';
 import { AiosCommand, resolveCommandsDir } from './aios/commands';
 import { HomePanel } from './home/homePanel';
 import { AgentsProvider } from './agents/agentsProvider';
-import { spawnAgentFlow } from './agents/spawn';
+import { spawnAgentFlow, spawnWorker } from './agents/spawn';
 import { Agent } from './agents/agents';
 import { CapabilitiesProvider } from './capabilities/capabilitiesProvider';
 import { Capability } from './capabilities/capabilities';
@@ -99,6 +99,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
     vscode.commands.registerCommand('aios.runRitual', (cmd: AiosCommand) => runRitual(cmd)),
     vscode.commands.registerCommand('aios.spawnAgent', (agent?: Agent) => spawnAgentFlow(agent)),
+    vscode.commands.registerCommand('aios.spawnWorker', () => spawnWorker()),
     vscode.commands.registerCommand('aios.openCapability', async (cap: Capability) => {
       if (!cap?.openPath) return;
       const uri = vscode.Uri.file(cap.openPath);

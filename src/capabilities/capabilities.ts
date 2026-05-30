@@ -3,6 +3,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 import { frameworkRoot } from '../home/vault';
 import { parseFrontmatter } from '../aios/commands';
+import { launchSkill } from '../rituals/runner';
 
 export type CapabilityKind = 'skill' | 'mcp' | 'plugin';
 
@@ -139,7 +140,7 @@ export function discoverCapabilities(): CapabilitySets {
   return { skills: discoverSkills(), mcps: discoverMcps(), plugins: discoverPlugins() };
 }
 
-/** Quick-pick across skills, then open the chosen one (Home "Browse skills"). */
+/** Quick-pick across skills, then invoke the chosen one in native Claude. */
 export async function skillsPicker(): Promise<void> {
   const skills = discoverSkills();
   if (skills.length === 0) {
@@ -148,7 +149,7 @@ export async function skillsPicker(): Promise<void> {
   }
   const pick = await vscode.window.showQuickPick(
     skills.map((s) => ({ label: s.name, description: s.group, detail: s.description, cap: s })),
-    { title: 'Browse skills', placeHolder: 'Pick a skill to open', matchOnDescription: true, matchOnDetail: true }
+    { title: 'Run a skill', placeHolder: 'Pick a skill to invoke', matchOnDescription: true, matchOnDetail: true }
   );
-  if (pick?.cap?.openPath) await vscode.commands.executeCommand('aios.openCapability', pick.cap);
+  if (pick) await launchSkill(pick.cap.name);
 }

@@ -113,6 +113,10 @@
         "title": "AIOS: Spawn Agent"
       },
       {
+        "command": "aios.spawnWorker",
+        "title": "AIOS: Spawn Worker (adjective-animal)"
+      },
+      {
         "command": "aios.refreshAgents",
         "title": "AIOS: Refresh Agents",
         "icon": "$(refresh)"

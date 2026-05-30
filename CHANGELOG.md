@@ -4,6 +4,12 @@ All notable changes to AIOS Glass are documented here. Format inspired by [Keep 
 
 ## [0.0.1] — Unreleased
 
+### Changed — Refinement pass 4 (layout + feedback)
+- **4-column layout**: ① Daily ritual loop · Calendar · Personalizations  ② Quick · Spaces  ③ Agents running  ④ Create.
+- **Context → Personalizations** (Intent + USER only). **Cheatsheet** moved to a **help (?) icon** beside the cog.
+- **Quick** is action-driven: Browse agents → spawns on select · Browse skills → **invokes the skill** in the terminal · Run a command · **Spawn a worker** (adjective-animal ad-hoc name) · Resume.
+- **Create**: dropped "New command" (a command is a plugin); kinds are agent / skill / plugin / template / hook / MCP.
+
 ### Changed — Refinement pass 3 (feedback)
 - **Resume** now uses `claude --resume` (session picker), not `--continue`.
 - **Status** moved out of a card → a header badge beside the cog: **✓ up to date** / **updates available** (click → `/aios:update`).
