@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { launchAios, launchSkill } from '../rituals/runner';
+import { launchAios, launchSkill, launchInSession } from '../rituals/runner';
 import { discoverAgents, iconForAgent } from '../agents/agents';
 import { discoverCommands } from '../aios/commands';
 import { discoverSkills } from '../capabilities/capabilities';
@@ -16,7 +16,8 @@ import { discoverSkills } from '../capabilities/capabilities';
 export interface FreqTask {
   id: string;
   label: string;
-  kind: 'agent' | 'command' | 'skill';
+  kind: 'agent' | 'command' | 'skill' | 'prompt';
+  /** agent/command/skill name, or (kind 'prompt') the free-form instruction itself */
   target: string;
   /** tooltip — says plainly what happens */
   hint: string;
@@ -37,6 +38,10 @@ export const FREQUENT_TASKS: FreqTask[] = [
 
 const STORE_KEY = 'aios.frequentTasks.v1';
 let store: vscode.Memento | undefined;
+
+function slug(s: string): string {
+  return s.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'task';
+}
 
 /** Wire persistence — call once from activate(). */
 export function initFrequentTasks(ctx: vscode.ExtensionContext): void {
@@ -80,6 +85,7 @@ async function runTask(t: FreqTask): Promise<void> {
   // first assignment. Only "Spawn a session" always opens a new terminal.
   if (t.kind === 'command') await launchAios(t.target, s);
   else if (t.kind === 'skill') await launchSkill(t.target, s);
+  else if (t.kind === 'prompt') await launchInSession(t.target + (s ? ` ${s}` : ''), { name: slug(t.label), icon: 'comment-discussion', color: 'terminal.ansiBlue' });
   else {
     const a = discoverAgents().find((x) => x.name === t.target);
     await launchAios('agent', t.target + (s ? ` — ${s}` : ''), { name: t.target, icon: iconForAgent(a ?? { name: t.target }), color: 'terminal.ansiCyan' });
@@ -134,14 +140,31 @@ async function addFrequentTask(): Promise<void> {
 
   const kindPick = await vscode.window.showQuickPick(
     [
-      { label: '$(person) Agent', mech: 'agent' as const, detail: 'Spawn an AIOS agent' },
+      { label: '$(person) Agent', mech: 'agent' as const, detail: 'Wear an AIOS agent\'s hat' },
       { label: '$(terminal) Command', mech: 'command' as const, detail: 'Run an /aios: command' },
       { label: '$(sparkle) Skill', mech: 'skill' as const, detail: 'Load a skill' },
+      { label: '$(comment) None — just a prompt', mech: 'prompt' as const, detail: 'A free-form instruction sent to Claude' },
     ],
     { title: 'Add a frequent task — what runs it?', placeHolder: 'Pick a mechanism' }
   );
   if (!kindPick) return;
   const kind = kindPick.mech;
+
+  // "None" → skip the target picker; write the instruction directly.
+  if (kind === 'prompt') {
+    const instr = await vscode.window.showInputBox({
+      title: label.trim(),
+      prompt: 'What should Claude do when you click this?',
+      placeHolder: "e.g. Summarize today's Slack and list my action items",
+      ignoreFocusOut: true,
+    });
+    if (!instr?.trim()) return;
+    const list = getTasks();
+    list.push({ id: `u-${slug(label)}-${list.length}`, label: label.trim(), kind: 'prompt', target: instr.trim(), hint: instr.trim().slice(0, 70) });
+    await saveTasks(list);
+    await openFrequentMenu();
+    return;
+  }
 
   let target: string | undefined;
   if (kind === 'agent') {
@@ -171,8 +194,7 @@ async function addFrequentTask(): Promise<void> {
   if (prompt === undefined) return; // cancelled
 
   const list = getTasks();
-  const slug = label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const id = `u-${slug || 'task'}-${list.length}`;
+  const id = `u-${slug(label)}-${list.length}`;
   list.push({ id, label: label.trim(), kind, target, hint: `${kind}: ${target}`, prompt: prompt.trim() || undefined });
   await saveTasks(list);
 

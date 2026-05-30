@@ -125,6 +125,11 @@ export function activate(context: vscode.ExtensionContext): void {
       if (typeof name === 'string') return revealAgentTerminal(name, typeof pid === 'number' ? pid : undefined);
     }),
 
+    // Close a running session's terminal (kill) directly from the Home list.
+    vscode.commands.registerCommand('aios.closeAgent', (name?: string, pid?: number) => {
+      if (typeof name === 'string') return disposeAgentTerminal(name, typeof pid === 'number' ? pid : undefined);
+    }),
+
     vscode.commands.registerCommand('aios.manageAgents', async () => {
       const running = await listRunningAgents();
       if (running.length === 0) {
@@ -144,7 +149,7 @@ export function activate(context: vscode.ExtensionContext): void {
       const actions = [
         { label: '$(eye) Reveal terminal', id: 'reveal' },
         { label: '$(copy) Copy name', id: 'copy' },
-        { label: '$(trash) Close terminal', id: 'kill' }
+        { label: '$(trash) Close Terminal (Kill)', id: 'kill' }
       ];
       const action = await vscode.window.showQuickPick(actions, { title: pick.agent.name, placeHolder: 'Action' });
       if (!action) return;

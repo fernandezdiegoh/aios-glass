@@ -91,7 +91,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       case 'cmd':
         if (typeof msg.command === 'string') {
           await vscode.commands.executeCommand(msg.command, ...(msg.args ?? []));
-          if (msg.command === 'aios.manageAgents') void this.refreshRunning();
+          if (msg.command === 'aios.manageAgents' || msg.command === 'aios.closeAgent') void this.refreshRunning();
         }
         return;
     }
@@ -188,6 +188,10 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   .runitem{display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--ink); padding:3px 6px; border-radius:6px; cursor:pointer}
   .runitem:hover{background:var(--surface-2)}
   .runitem:focus-visible{outline:1px solid var(--accent); outline-offset:0}
+  .runitem .rname{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .runkill{margin-left:auto; flex:0 0 auto; background:transparent; border:0; color:var(--subtle); padding:2px 3px; border-radius:4px; cursor:pointer; opacity:0; display:flex; align-items:center}
+  .runitem:hover .runkill{opacity:1}
+  .runkill:hover{color:#f5564a; background:color-mix(in srgb, #f5564a 16%, transparent)}
   .runitem .k{margin-left:0; font-size:11px}
   .runitem .dot{width:7px; height:7px; border-radius:50%; flex:0 0 auto; background:var(--subtle)}
   .runitem .dot.busy{background:#f5a623; box-shadow:0 0 0 2px color-mix(in srgb, #f5a623 22%, transparent)}
@@ -213,8 +217,10 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   .badge.upd{color:var(--accent); border-color:var(--accent-line)}
   .badge.live{color:var(--accent); border-color:var(--accent-line)}
   /* calendar */
-  .calhead{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px}
-  .calhead .label{font-weight:600; font-size:1.0625rem; letter-spacing:-.01em}
+  .calhead{display:flex; align-items:center; gap:4px; margin-bottom:12px}
+  .calhead .label{flex:1; text-align:center; font-weight:600; font-size:1.0625rem; letter-spacing:-.01em}
+  .vtoggle{background:var(--surface-2); border:1px solid var(--line); color:var(--subtle); font-size:11px; font-family:var(--mono); padding:2px 8px; border-radius:6px; cursor:pointer; margin-left:6px}
+  .vtoggle:hover{color:var(--ink); border-color:var(--accent)}
   .nav{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:15px;line-height:1; transition:border-color .15s,color .15s}
   .nav:hover{border-color:var(--accent-line);color:var(--accent)}
   table{width:100%; border-collapse:collapse}
@@ -264,9 +270,10 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       <section class="card">
         <p class="ctitle">Calendar</p>
         <div class="calhead">
-          <button class="nav" id="prev" aria-label="Previous month">‹</button>
+          <button class="nav" id="prev" aria-label="Previous">‹</button>
           <span class="label" id="calLabel">—</span>
-          <button class="nav" id="next" aria-label="Next month">›</button>
+          <button class="nav" id="next" aria-label="Next">›</button>
+          <button class="vtoggle" id="calToggle" title="Switch month / week view">Week</button>
         </div>
         <table><thead><tr id="dow"></tr></thead><tbody id="cal"></tbody></table>
         <p class="muted">Click to read · ⌘-click to edit.</p>
@@ -308,17 +315,16 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <button class="btn" id="browseObserved">Observed <span class="val" id="vObserved">—</span></button>
         <p class="muted">Declared = what you've told Claude · Observed = what Claude has learned.</p>
       </section>
-
-      <section class="card">
-        <p class="ctitle">Terminal Control</p>
-        <button class="btn" id="terminalMode"><span id="vTerminal">Ask</span></button>
-      </section>
     </div>
   </div>
 
 <script nonce="${nonce}">
   const vscode = acquireVsCodeApi();
   let cur = { year: 0, month: 0 };
+  let calView = 'month';   // 'month' | 'week'
+  let weekIdx = 0;         // which week-row to show in week view
+  let lastData = null;     // last month payload, for re-render on toggle/week-nav
+  let pendingWeek = null;  // 'first' | 'last' — pick edge week after a cross-month nav
   const run = (command, ...args) => vscode.postMessage({ type: 'cmd', command, args });
 
   document.querySelectorAll('[data-ritual]').forEach((b) =>
@@ -336,15 +342,19 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   // it survives the list re-rendering on every refresh.
   const runningList = document.getElementById('runningList');
   if (runningList) {
-    const reveal = (el) => { if (!el) return; const n = el.getAttribute('data-name'); const p = Number(el.getAttribute('data-pid')) || undefined; if (n) run('aios.revealAgent', n, p); };
-    runningList.addEventListener('click', (ev) => reveal(ev.target.closest('.runitem')));
+    const itemNP = (el) => ({ n: el.getAttribute('data-name'), p: Number(el.getAttribute('data-pid')) || undefined });
+    const reveal = (el) => { if (!el) return; const { n, p } = itemNP(el); if (n) run('aios.revealAgent', n, p); };
+    runningList.addEventListener('click', (ev) => {
+      const item = ev.target.closest('.runitem'); if (!item) return;
+      if (ev.target.closest('.runkill')) { const { n, p } = itemNP(item); if (n) run('aios.closeAgent', n, p); return; }
+      reveal(item);
+    });
     runningList.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); reveal(ev.target.closest('.runitem')); } });
   }
 
   document.getElementById('launchPrimary').addEventListener('click', () => run('aios.launchPrimary'));
   document.getElementById('help').addEventListener('click', () => run('aios.openDoc', 'cheatsheet'));
   document.getElementById('spawnWorker').addEventListener('click', () => run('aios.spawnWorker'));
-  document.getElementById('terminalMode').addEventListener('click', () => run('aios.terminalMode'));
   document.getElementById('resume').addEventListener('click', () => run('aios.resume'));
   document.getElementById('cmdPicker').addEventListener('click', () => run('aios.runRitualPicker'));
   document.getElementById('manageAgents').addEventListener('click', () => run('aios.manageAgents'));
@@ -362,7 +372,21 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
 
   document.getElementById('prev').addEventListener('click', () => step(-1));
   document.getElementById('next').addEventListener('click', () => step(1));
-  function step(d){ let m = cur.month + d, y = cur.year; if (m<1){m=12;y--;} if (m>12){m=1;y++;} vscode.postMessage({ type:'navMonth', year:y, month:m }); }
+  document.getElementById('calToggle').addEventListener('click', () => {
+    calView = calView === 'month' ? 'week' : 'month';
+    document.getElementById('calToggle').textContent = calView === 'month' ? 'Week' : 'Month';
+    if (calView === 'week') { pendingWeek = null; weekIdx = -1; } // -1 → render() picks today's week
+    if (lastData) render(lastData);
+  });
+  function navMonth(d){ let m = cur.month + d, y = cur.year; if (m<1){m=12;y--;} if (m>12){m=1;y++;} vscode.postMessage({ type:'navMonth', year:y, month:m }); }
+  function step(d){
+    if (calView === 'month' || !lastData) return navMonth(d);
+    const total = lastData.weeks.length;
+    const next = weekIdx + d;
+    if (next < 0) { pendingWeek = 'last'; navMonth(-1); }
+    else if (next > total - 1) { pendingWeek = 'first'; navMonth(1); }
+    else { weekIdx = next; render(lastData); }
+  }
 
   window.addEventListener('message', (e) => {
     const msg = e.data;
@@ -373,7 +397,6 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       document.getElementById('vCommands').textContent = (msg.commands || 0) + '';
       document.getElementById('vCompanies').textContent = (msg.companies || []).length + '';
       document.getElementById('vCollab').textContent = (msg.collab || []).length + '';
-      var tm = msg.terminalMode || 'ask'; document.getElementById('vTerminal').textContent = tm.charAt(0).toUpperCase() + tm.slice(1);
       document.getElementById('vProjects').textContent = (msg.projects || 0) + '';
       document.getElementById('vDeclared').textContent = (msg.declared || 0) + '';
       document.getElementById('vObserved').textContent = (msg.observed || 0) + '';
@@ -389,7 +412,11 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         list.innerHTML = r.map((a) => {
           const s = statusInfo(a.status);
           const nm = (a.name || '(unnamed)').replace(/</g,'&lt;');
-          return '<div class="runitem" role="button" tabindex="0" data-name="' + nm + '" data-pid="' + (a.pid||'') + '" title="' + s.title + ' — click to reveal its terminal"><span class="dot ' + s.cls + '"></span>' + nm + '<span class="k"> · ' + s.label + '</span></div>';
+          return '<div class="runitem" role="button" tabindex="0" data-name="' + nm + '" data-pid="' + (a.pid||'') + '" title="' + s.title + ' — click to reveal its terminal">'
+            + '<span class="dot ' + s.cls + '"></span><span class="rname">' + nm + '</span><span class="k"> · ' + s.label + '</span>'
+            + '<button class="runkill" data-kill="1" title="Close terminal (kill)" aria-label="Close terminal">'
+            + '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14"/></svg>'
+            + '</button></div>';
         }).join('');
       }
     } else if (msg.type === 'updateStatus'){
@@ -419,10 +446,27 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
 
   function renderMonth(data){
     cur = { year: data.year, month: data.month };
-    document.getElementById('calLabel').textContent = data.label;
+    lastData = data;
+    render(data);
+  }
+
+  function render(data){
+    let weeks = data.weeks;
+    let label = data.label;
+    if (calView === 'week'){
+      // Resolve which week to show: edge after a cross-month nav, else today's week, else clamp.
+      if (pendingWeek === 'last') weekIdx = weeks.length - 1;
+      else if (pendingWeek === 'first') weekIdx = 0;
+      else if (weekIdx < 0) { const ti = weeks.findIndex((w) => w.some((c) => c.isToday)); weekIdx = ti >= 0 ? ti : 0; }
+      pendingWeek = null;
+      weekIdx = Math.max(0, Math.min(weekIdx, weeks.length - 1));
+      weeks = [weeks[weekIdx]];
+      label = data.label + ' · week';
+    }
+    document.getElementById('calLabel').textContent = label;
     document.getElementById('dow').innerHTML = data.weekdays.map((w) => '<th>' + w + '</th>').join('');
     const body = document.getElementById('cal');
-    body.innerHTML = data.weeks.map((week) =>
+    body.innerHTML = weeks.map((week) =>
       '<tr>' + week.map((c) => {
         if (c.date === null) return '<td><div class="cell empty"></div></td>';
         const cls = ['cell','day']; if (c.hasNote) cls.push('has'); if (c.isToday) cls.push('today');

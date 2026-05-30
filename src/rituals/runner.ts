@@ -88,9 +88,16 @@ async function runInSession(slash: string, style?: TermStyle): Promise<void> {
   if (!target) return;
   target.terminal.show(true);
   const hasClaude = target.isNew ? false : await terminalHasClaude(target.terminal);
-  // No --remote-control flag: it's governed globally by settings.json
-  // (remoteControlAtStartup), and passing it here ate the prompt as its [name].
-  target.terminal.sendText(hasClaude ? slash : `${claudeBin()} ${shellQuote(slash)}`);
+  if (hasClaude) {
+    target.terminal.sendText(slash);
+    return;
+  }
+  // New Claude session. Name it (--name) when the style carries a clean session
+  // token, so the session shows correctly in Glass's running list — session name
+  // = terminal name. (No --remote-control: governed globally by settings.json.)
+  const n = style?.name;
+  const nameArg = n && /^[a-z0-9][a-z0-9-]*$/.test(n) ? `--name ${n} ` : '';
+  target.terminal.sendText(`${claudeBin()} ${nameArg}${shellQuote(slash)}`);
 }
 
 /** True if a `claude` process is a descendant of the terminal's shell. */
@@ -151,16 +158,22 @@ export async function runRitual(command: AiosCommand): Promise<void> {
     if (arg === undefined) return;
     if (arg.trim()) slash += ` ${arg.trim()}`;
   }
-  await runInSession(slash, { name: `/aios:${command.name}`, icon: 'play', color: 'terminal.ansiBlue' });
+  await runInSession(slash, { name: command.name, icon: 'play', color: 'terminal.ansiBlue' });
 }
 
 /** Launch /aios:<name> directly (no arg prompt) — used by Home cards. A NEW
- *  terminal is named for the command unless the caller overrides `style`. */
+ *  terminal+session is named for the command unless the caller overrides `style`. */
 export async function launchAios(name: string, args?: string, style?: TermStyle): Promise<void> {
   await runInSession(
     `/aios:${name}${args ? ` ${args}` : ''}`,
-    style ?? { name: `/aios:${name}`, icon: 'play', color: 'terminal.ansiBlue' }
+    style ?? { name, icon: 'play', color: 'terminal.ansiBlue' }
   );
+}
+
+/** Run free-form text in-session (Terminal-Control-aware). Used by "None" /
+ *  prompt-style frequent tasks. */
+export async function launchInSession(text: string, style?: TermStyle): Promise<void> {
+  await runInSession(text, style);
 }
 
 /**
@@ -171,7 +184,7 @@ export async function launchAios(name: string, args?: string, style?: TermStyle)
 export async function launchSkill(name: string, context?: string, style?: TermStyle): Promise<void> {
   await runInSession(
     `Use the ${name} skill.${context && context.trim() ? ' ' + context.trim() : ''}`,
-    style ?? { name: `skill · ${name}`, icon: 'sparkle', color: 'terminal.ansiBlue' }
+    style ?? { name, icon: 'sparkle', color: 'terminal.ansiBlue' }
   );
 }
 
@@ -189,7 +202,7 @@ export async function runInPrimarySession(slash: string): Promise<void> {
       if (t) { t.show(true); t.sendText(slash); return; }
     }
   }
-  await runInSession(slash, { name: slash, icon: 'play', color: 'terminal.ansiBlue' });
+  await runInSession(slash, { name: slash.replace(/^\/aios:/, '').split(' ')[0], icon: 'play', color: 'terminal.ansiBlue' });
 }
 
 /**
