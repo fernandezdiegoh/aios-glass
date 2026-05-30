@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 import { AiosCommand, discoverCommands, expandHome, resolveCommandsDir } from '../aios/commands';
 import * as path from 'path';
+import * as fs from 'fs';
+import * as os from 'os';
 import { execFile } from 'child_process';
 import { listRunningAgents } from '../agents/running';
 import { discoverAgents, iconForAgent } from '../agents/agents';
@@ -364,10 +366,24 @@ export async function launchAccountSwap(email: string): Promise<void> {
   const root = frameworkRoot();
   if (!root) { void vscode.window.showWarningMessage('AIOS Glass: framework path not found — cannot swap account.'); return; }
   const script = path.join(root, 'hooks', 'claude-identity', 'claude-identity.sh');
+  const claudeJson = path.join(os.homedir(), '.claude.json');
+  const readAccount = (): string => {
+    try { return JSON.parse(fs.readFileSync(claudeJson, 'utf8'))?.oauthAccount?.emailAddress || ''; } catch { return ''; }
+  };
+  const fromEmail = readAccount(); // outgoing account, for the statusline banner
   return new Promise((resolve) => {
     execFile('bash', [script, 'switch', email], { timeout: 20000 }, (err, _out, stderr) => {
-      if (err) void vscode.window.showWarningMessage(`AIOS Glass: account swap failed — ${(stderr || err.message).slice(0, 160)}`);
-      else vscode.window.setStatusBarMessage(`$(arrow-swap) Swapped to ${email}`, 5000);
+      if (err) { void vscode.window.showWarningMessage(`AIOS Glass: account swap failed — ${(stderr || err.message).slice(0, 160)}`); return resolve(); }
+      // The manual `switch` only logs; write the swap-notification marker the
+      // statusline (context-monitor.py) reads, so the swap banner shows for its
+      // TTL — exactly what the autopilot (_watch.py) does after its swaps.
+      try {
+        fs.writeFileSync(
+          path.join(os.homedir(), '.claude', 'swap-notification.json'),
+          JSON.stringify({ from: fromEmail, to: readAccount() || email, ts: Math.floor(Date.now() / 1000), reason: 'manual (AIOS Glass)' })
+        );
+      } catch { /* banner is best-effort */ }
+      vscode.window.setStatusBarMessage(`$(arrow-swap) Swapped to ${email}`, 5000);
       resolve();
     });
   });
