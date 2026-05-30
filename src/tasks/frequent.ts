@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { launchSpawn, launchPrompt } from '../rituals/runner';
+import { launchSpawn, launchAios, launchSkill } from '../rituals/runner';
 import { discoverAgents } from '../agents/agents';
 import { discoverCommands } from '../aios/commands';
 import { discoverSkills } from '../capabilities/capabilities';
@@ -71,10 +71,13 @@ async function runTask(t: FreqTask): Promise<void> {
     });
     if (seed === undefined) return; // cancelled
   }
-  const s = seed?.trim();
-  if (t.kind === 'agent') await launchSpawn(t.target, s || undefined);
-  else if (t.kind === 'command') await launchPrompt(`/aios:${t.target}${s ? ' ' + s : ''}`);
-  else await launchPrompt(`Use the ${t.target} skill.${s ? ' ' + s : ''}`);
+  const s = seed?.trim() || undefined;
+  // Agents spawn a named worker (new session) with the task. Commands + skills
+  // run IN-SESSION via runInSession — honoring Terminal Control (ask/active) and
+  // the live-Claude detection, exactly like "Load a skill".
+  if (t.kind === 'agent') await launchSpawn(t.target, s);
+  else if (t.kind === 'command') await launchAios(t.target, s);
+  else await launchSkill(t.target, s);
 }
 
 type MenuItem = vscode.QuickPickItem & { task?: FreqTask; add?: boolean };

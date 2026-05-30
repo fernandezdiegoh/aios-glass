@@ -162,8 +162,8 @@ export async function launchAios(name: string, args?: string): Promise<void> {
  * `/slash`) because slash-skill resolution only happens in the interactive
  * REPL, not from a CLI initial-prompt arg — NL works in both cases.
  */
-export async function launchSkill(name: string): Promise<void> {
-  await runInSession(`Use the ${name} skill.`);
+export async function launchSkill(name: string, context?: string): Promise<void> {
+  await runInSession(`Use the ${name} skill.${context && context.trim() ? ' ' + context.trim() : ''}`);
 }
 
 /** Quick-pick across all commands, then run the chosen one. */
