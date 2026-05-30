@@ -216,7 +216,12 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   .ctitle{font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.14em; color:var(--subtle);
     margin:0 0 14px; display:flex; align-items:center; gap:8px}
   .ctitle:not(:first-child){margin-top:22px}
-  .ctitle::before{content:""; width:6px;height:6px;border-radius:50%; background:var(--accent)}
+  .ctitle::before{content:""; width:6px;height:6px;border-radius:50%; background:var(--accent); flex:0 0 auto}
+  .ctitle{cursor:pointer}
+  .ctitle::after{content:'▾'; margin-left:auto; font-size:10px; color:var(--subtle); opacity:.5; font-weight:400; letter-spacing:0}
+  .card.collapsed .ctitle::after{content:'▸'}
+  .card.collapsed .ctitle{margin-bottom:0}
+  .card.collapsed > :not(.ctitle){display:none}
   .ctitle .sub{text-transform:none; letter-spacing:0; font-weight:400; font-size:12px; color:var(--subtle); font-style:italic}
   /* Cheatsheet (?) reads as less relevant than the onboarding guide. */
   #help{opacity:.5}
@@ -429,6 +434,21 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     const c = !document.body.classList.contains('compact');
     applyDensity(c);
     vscode.setState(Object.assign({}, (vscode.getState && vscode.getState()) || {}, { compact: c }));
+  });
+
+  // Collapsible cards — click a title to fold/unfold; persisted in webview state.
+  const cstate0 = (vscode.getState && vscode.getState()) || {};
+  const collapsed = new Set(cstate0.collapsed || []);
+  function persistCollapsed(){ const s = (vscode.getState && vscode.getState()) || {}; vscode.setState(Object.assign({}, s, { collapsed: Array.from(collapsed) })); }
+  document.querySelectorAll('.card .ctitle').forEach((ct) => {
+    const card = ct.closest('.card');
+    const key = (ct.textContent || '').trim().slice(0, 40);
+    if (collapsed.has(key)) card.classList.add('collapsed');
+    ct.addEventListener('click', () => {
+      const on = card.classList.toggle('collapsed');
+      if (on) collapsed.add(key); else collapsed.delete(key);
+      persistCollapsed();
+    });
   });
 
   document.getElementById('frequentMenu').addEventListener('click', () => run('aios.frequentMenu'));

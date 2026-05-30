@@ -71,10 +71,12 @@ export function recentOutputs(limit = 6): OutputFile[] {
     }
   };
   walk(root, '', 0);
-  // Sort by filename descending — exports are date-prefixed (YYYY-MM-DD-…), so
-  // this surfaces the newest *by name* first and avoids the "edited-after but
-  // older filename" confusion of sorting by mtime.
-  return out.sort((a, b) => b.name.localeCompare(a.name)).slice(0, limit);
+  // Two-stage: recency picks WHICH files (the actually-recent outputs), then we
+  // display that set ALPHABETICALLY (stable, scannable — not in mtime order).
+  return out
+    .sort((a, b) => b.mtime - a.mtime)
+    .slice(0, limit)
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 function todayLocalIso(): string {
