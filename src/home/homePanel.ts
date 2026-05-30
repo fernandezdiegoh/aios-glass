@@ -181,6 +181,16 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     border:1px solid var(--line); border-radius:10px; padding:12px 14px; font-size:14px; cursor:pointer;
     transition:border-color .15s, background .15s; margin-bottom:10px; font-family:var(--font)}
   .btn:last-child{margin-bottom:0}
+  /* Compact density — tightens spacing so more actionables fit in one view. */
+  body.compact .cols{gap:10px}
+  body.compact .col{gap:10px}
+  body.compact .card{padding:11px}
+  body.compact .ctitle{margin:0 0 8px}
+  body.compact .ctitle:not(:first-child){margin-top:13px}
+  body.compact .btn{padding:7px 11px; font-size:13px; margin-bottom:6px}
+  body.compact .muted{margin-top:5px; font-size:11.5px}
+  body.compact .runitem{padding:2px 6px}
+  .cog.active{color:var(--accent)}
   .btn:hover{border-color:var(--accent-line); background:var(--surface-3)}
   .btn .k{color:var(--subtle); font-size:12px; margin-left:6px; font-family:var(--mono)}
   .btn .val{float:right; color:var(--accent); font-family:var(--mono); font-size:12px}
@@ -243,6 +253,9 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     </div>
     <div class="headright">
       <button class="hbadge" id="updBadge" title="Checking framework status…"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg></button>
+      <button class="cog" id="density" title="Toggle compact view (tighter spacing, more in view)">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
       <button class="cog" id="onboard" title="New here? Get oriented with the AIOS guide">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4v1.6"/><circle cx="12" cy="2.7" r="0.7" fill="currentColor" stroke="none"/><rect x="4.5" y="5.5" width="15" height="12" rx="3.2"/><circle cx="9.2" cy="11.2" r="1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="11.2" r="1" fill="currentColor" stroke="none"/><path d="M9.4 14.2a3 3 0 0 0 5.2 0"/></svg>
       </button>
@@ -264,7 +277,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <button class="btn" data-ritual="today">Plan my day <span class="k">/today</span></button>
         <button class="btn" data-ritual="close-session">Close session <span class="k">/close-session</span></button>
         <button class="btn" data-ritual="close-day">Close the day <span class="k">/close-day</span></button>
-        <p class="muted">Three commands compound the whole system — build the discipline, enjoy the returns.</p>
+        <p class="muted">Discipline equals, returns.</p>
       </section>
 
       <section class="card">
@@ -338,6 +351,16 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     b.addEventListener('click', (ev) => run('aios.openDoc', b.getAttribute('data-doc'), ev.metaKey || ev.ctrlKey)));
   document.querySelectorAll('[data-create]').forEach((b) =>
     b.addEventListener('click', () => run('aios.createCustom', b.getAttribute('data-create'))));
+
+  // Density toggle (comfortable ⇄ compact) — persisted in webview state.
+  const densityBtn = document.getElementById('density');
+  function applyDensity(c){ document.body.classList.toggle('compact', !!c); densityBtn.classList.toggle('active', !!c); }
+  applyDensity(((vscode.getState && vscode.getState()) || {}).compact);
+  densityBtn.addEventListener('click', () => {
+    const c = !document.body.classList.contains('compact');
+    applyDensity(c);
+    vscode.setState(Object.assign({}, (vscode.getState && vscode.getState()) || {}, { compact: c }));
+  });
 
   document.getElementById('frequentMenu').addEventListener('click', () => run('aios.frequentMenu'));
   document.getElementById('onboard').addEventListener('click', () => run('aios.onboarding'));
