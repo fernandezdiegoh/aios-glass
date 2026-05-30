@@ -195,7 +195,6 @@ export class HomePanel {
       <h1>AIOS Glass</h1>
     </div>
     <div class="headright">
-      <span class="greet" id="greet"></span>
       <button class="hbadge" id="updBadge" title="Framework status">checking…</button>
       <button class="cog" id="help" title="Cheatsheet">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.8 2.8 0 0 1 5.4 1c0 1.9-2.6 2.2-2.6 3.8"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"/></svg>
@@ -261,13 +260,14 @@ export class HomePanel {
         <button class="btn add" data-create="template">＋ New template</button>
         <button class="btn add" data-create="hook">＋ New hook</button>
         <button class="btn add" data-create="mcp">＋ New MCP</button>
-        <p class="muted">Each launches the AIOS builder — it interviews you, pulls best practices, and scaffolds under <code>custom/</code>.</p>
+        <p class="muted">Scaffolds under <code>*/custom/</code>.</p>
       </section>
 
       <section class="card">
         <p class="ctitle">Personalizations</p>
         <button class="btn" data-doc="intent">Intent &amp; autonomy <span class="k">INTENT.md</span></button>
         <button class="btn" data-doc="user">Your config <span class="k">USER.md</span></button>
+        <p class="muted">Click to read · ⌘/Ctrl-click to edit.</p>
       </section>
 
       <section class="card">
@@ -285,7 +285,7 @@ export class HomePanel {
   document.querySelectorAll('[data-ritual]').forEach((b) =>
     b.addEventListener('click', () => vscode.postMessage({ type: 'ritual', name: b.getAttribute('data-ritual') })));
   document.querySelectorAll('[data-doc]').forEach((b) =>
-    b.addEventListener('click', () => run('aios.openDoc', b.getAttribute('data-doc'))));
+    b.addEventListener('click', (ev) => run('aios.openDoc', b.getAttribute('data-doc'), ev.metaKey || ev.ctrlKey)));
   document.querySelectorAll('[data-create]').forEach((b) =>
     b.addEventListener('click', () => run('aios.createCustom', b.getAttribute('data-create'))));
 
@@ -311,7 +311,6 @@ export class HomePanel {
   window.addEventListener('message', (e) => {
     const msg = e.data;
     if (msg.type === 'state'){
-      document.getElementById('greet').textContent = msg.operator ? ('buenas, ' + msg.operator) : '';
       document.getElementById('vAgents').textContent = (msg.agents || 0) + '';
       document.getElementById('vSkills').textContent = (msg.skills || 0) + '';
       document.getElementById('vCommands').textContent = (msg.commands || 0) + '';

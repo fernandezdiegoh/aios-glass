@@ -59,7 +59,7 @@ export function activate(context: vscode.ExtensionContext): void {
       const pick = await vscode.window.showQuickPick(TERMINAL_OPTIONS, { title: 'Terminal control', placeHolder: 'ask · active' });
       if (pick) { await setTerminalMode(pick); HomePanel.current?.refresh(); }
     }),
-    vscode.commands.registerCommand('aios.openDoc', async (key: string) => {
+    vscode.commands.registerCommand('aios.openDoc', async (key: string, edit?: boolean) => {
       const root = frameworkRoot();
       const file = DOC_FILES[key];
       if (!root || !file) return;
@@ -68,7 +68,13 @@ export function activate(context: vscode.ExtensionContext): void {
         void vscode.window.showWarningMessage(`AIOS Glass: ${file} not found at the framework root.`);
         return;
       }
-      await vscode.commands.executeCommand('markdown.showPreview', vscode.Uri.file(p));
+      const uri = vscode.Uri.file(p);
+      if (edit) {
+        const doc = await vscode.workspace.openTextDocument(uri);
+        await vscode.window.showTextDocument(doc, { preview: false });
+      } else {
+        await vscode.commands.executeCommand('markdown.showPreview', uri);
+      }
     }),
     vscode.commands.registerCommand('aios.openSource', () => vscode.commands.executeCommand('markdown.showSource')),
     vscode.commands.registerCommand('aios.runRitualPicker', () => runRitualPicker()),
