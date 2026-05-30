@@ -54,7 +54,7 @@ export class HomePanel {
         const now = new Date();
         this.postState();
         this.post({ type: 'month', data: getMonthData(now.getFullYear(), now.getMonth() + 1) });
-        void checkForUpdates().then((state) => this.post({ type: 'updateStatus', state }));
+        void checkForUpdates().then((state) => this.post({ type: 'updateStatus', state, framework: readFrameworkStatus() ?? null }));
         void this.refreshRunning();
         return;
       }
@@ -139,6 +139,11 @@ export class HomePanel {
   .cog{background:transparent; border:1px solid var(--line); color:var(--muted); border-radius:9px;
     width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:border-color .15s,color .15s}
   .cog:hover{border-color:var(--accent-line); color:var(--accent)}
+  .hbadge{font-family:var(--font); font-size:12px; font-weight:600; padding:6px 11px; border-radius:999px;
+    border:1px solid var(--line); color:var(--subtle); background:transparent; cursor:default; transition:border-color .15s,color .15s}
+  .hbadge.ok{color:var(--ok); border-color:rgba(90,209,154,.4)}
+  .hbadge.upd{color:var(--accent); border-color:var(--accent-line); cursor:pointer}
+  .hbadge.upd:hover{background:var(--accent-glow)}
   .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; align-items:start; grid-auto-flow:row dense}
   .card{background:var(--surface-1); border:1px solid var(--line); border-radius:16px; padding:18px}
   .card.cal{grid-row:span 2}
@@ -153,6 +158,8 @@ export class HomePanel {
   .btn:hover{border-color:var(--accent-line); background:var(--surface-3)}
   .btn .k{color:var(--subtle); font-size:12px; margin-left:6px; font-family:var(--mono)}
   .btn .val{float:right; color:var(--accent); font-family:var(--mono); font-size:12px}
+  .btn.add{background:transparent; border:1px dashed var(--line); color:var(--subtle); font-size:13px; padding:9px 14px; margin-bottom:8px}
+  .btn.add:hover{border-color:var(--accent-line); color:var(--accent); background:transparent}
   .muted{color:var(--muted); font-size:13px; margin:8px 0 0}
   .badge{display:inline-block; font-size:11px; font-weight:600; padding:2px 9px; border-radius:999px; border:1px solid var(--line); color:var(--subtle)}
   .badge.ok{color:var(--ok); border-color:rgba(90,209,154,.4)}
@@ -183,6 +190,7 @@ export class HomePanel {
     </div>
     <div class="headright">
       <span class="greet" id="greet"></span>
+      <button class="hbadge" id="updBadge" title="Framework status">checking…</button>
       <button class="cog" id="cog" title="Config">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96a.5.5 0 0 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
       </button>
@@ -211,21 +219,16 @@ export class HomePanel {
 
     <section class="card">
       <p class="ctitle">Quick</p>
-      <button class="btn" id="spawnAgent">Spawn an agent <span class="val" id="vAgents">—</span></button>
-      <button class="btn" id="resume">Resume last session <span class="k">--continue</span></button>
-      <button class="btn" id="cmdPicker">Run a command <span class="val" id="vCommands">—</span></button>
-    </section>
-
-    <section class="card">
-      <p class="ctitle">Agents</p>
-      <button class="btn" id="manageAgents">Running <span class="val" id="vRunning">0</span></button>
-      <button class="btn" id="browseAgents">Browse all agents</button>
-      <p class="muted" id="runningList">no agents running</p>
-    </section>
-
-    <section class="card">
-      <p class="ctitle">Skills</p>
+      <button class="btn" id="browseAgents">Browse agents <span class="val" id="vAgents">—</span></button>
       <button class="btn" id="skillsPicker">Browse skills <span class="val" id="vSkills">—</span></button>
+      <button class="btn" id="cmdPicker">Run a command <span class="val" id="vCommands">—</span></button>
+      <button class="btn" id="resume">Resume a session <span class="k">--resume</span></button>
+    </section>
+
+    <section class="card">
+      <p class="ctitle">Agents running</p>
+      <button class="btn" id="manageAgents">Running <span class="val" id="vRunning">0</span></button>
+      <p class="muted" id="runningList">no agents running</p>
     </section>
 
     <section class="card">
@@ -236,15 +239,15 @@ export class HomePanel {
     </section>
 
     <section class="card">
-      <p class="ctitle">Status</p>
-      <button class="btn" id="updateFramework">Update framework <span class="val" id="vFramework">—</span></button>
-      <p class="muted"><span class="badge" id="updBadge">checking…</span></p>
-    </section>
-
-    <section class="card">
-      <p class="ctitle">Create</p>
-      <button class="btn" id="createCustom">Add a custom element <span class="k">builder</span></button>
-      <p class="muted">Agent · skill · plugin · command · template · hook · MCP — the AIOS builder scaffolds it under <code>custom/</code>.</p>
+      <p class="ctitle">Create custom</p>
+      <button class="btn add" data-create="agent">＋ New agent</button>
+      <button class="btn add" data-create="skill">＋ New skill</button>
+      <button class="btn add" data-create="plugin">＋ New plugin</button>
+      <button class="btn add" data-create="command">＋ New command</button>
+      <button class="btn add" data-create="template">＋ New template</button>
+      <button class="btn add" data-create="hook">＋ New hook</button>
+      <button class="btn add" data-create="mcp">＋ New MCP</button>
+      <p class="muted">Each launches the AIOS builder — it interviews you, pulls best practices, and scaffolds under <code>custom/</code>.</p>
     </section>
 
     <section class="card">
@@ -264,18 +267,20 @@ export class HomePanel {
     b.addEventListener('click', () => vscode.postMessage({ type: 'ritual', name: b.getAttribute('data-ritual') })));
   document.querySelectorAll('[data-doc]').forEach((b) =>
     b.addEventListener('click', () => run('aios.openDoc', b.getAttribute('data-doc'))));
+  document.querySelectorAll('[data-create]').forEach((b) =>
+    b.addEventListener('click', () => run('aios.createCustom', b.getAttribute('data-create'))));
 
   document.getElementById('cog').addEventListener('click', () => run('aios.openConfigMenu'));
-  document.getElementById('spawnAgent').addEventListener('click', () => run('aios.spawnAgent'));
   document.getElementById('resume').addEventListener('click', () => run('aios.resume'));
   document.getElementById('cmdPicker').addEventListener('click', () => run('aios.runRitualPicker'));
   document.getElementById('manageAgents').addEventListener('click', () => run('aios.manageAgents'));
-  document.getElementById('browseAgents').addEventListener('click', () => run('aios.agents.focus'));
+  document.getElementById('browseAgents').addEventListener('click', () => run('aios.spawnAgent'));
   document.getElementById('skillsPicker').addEventListener('click', () => run('aios.skillsPicker'));
   document.getElementById('companyAction').addEventListener('click', () => run('aios.companyAction'));
   document.getElementById('collaborateAction').addEventListener('click', () => run('aios.collaborateAction'));
-  document.getElementById('updateFramework').addEventListener('click', () => run('aios.updateFramework'));
-  document.getElementById('createCustom').addEventListener('click', () => run('aios.createCustom'));
+  document.getElementById('updBadge').addEventListener('click', () => {
+    if (document.getElementById('updBadge').classList.contains('upd')) run('aios.updateFramework');
+  });
 
   document.getElementById('prev').addEventListener('click', () => step(-1));
   document.getElementById('next').addEventListener('click', () => step(1));
@@ -293,7 +298,6 @@ export class HomePanel {
       document.getElementById('vCollab').textContent = cl.length + '';
       const names = co.map(x => x.name).concat(cl.map(x => x.name));
       if (names.length) document.getElementById('spacesList').textContent = names.join(' · ');
-      if (msg.framework) document.getElementById('vFramework').textContent = msg.framework.hash || '—';
     } else if (msg.type === 'running'){
       const r = msg.running || [];
       const v = document.getElementById('vRunning'); v.textContent = r.length + '';
@@ -301,9 +305,10 @@ export class HomePanel {
       document.getElementById('runningList').textContent = r.length ? r.map(a => a.name).join(' · ') : 'no agents running';
     } else if (msg.type === 'updateStatus'){
       const b = document.getElementById('updBadge');
-      if (msg.state === 'up-to-date'){ b.textContent = '✓ up to date'; b.className = 'badge ok'; }
-      else if (msg.state === 'available'){ b.textContent = 'update available'; b.className = 'badge upd'; }
-      else { b.textContent = 'status unknown'; b.className = 'badge'; }
+      const fw = (msg.framework && msg.framework.hash) ? (' · ' + msg.framework.hash) : '';
+      if (msg.state === 'up-to-date'){ b.textContent = '✓ up to date'; b.className = 'hbadge ok'; b.title = 'Framework' + fw; }
+      else if (msg.state === 'available'){ b.textContent = 'updates available'; b.className = 'hbadge upd'; b.title = 'Click to run /aios:update' + fw; }
+      else { b.textContent = 'status unknown'; b.className = 'hbadge'; b.title = 'Framework' + fw; }
     } else if (msg.type === 'month'){ renderMonth(msg.data); }
   });
 

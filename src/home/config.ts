@@ -40,7 +40,7 @@ export async function setTerminalMode(value: string): Promise<void> {
 }
 
 export function remoteControlOn(): boolean {
-  return vscode.workspace.getConfiguration('aiosGlass').get<boolean>('remoteControl', false);
+  return vscode.workspace.getConfiguration('aiosGlass').get<boolean>('remoteControl', true);
 }
 
 export async function setRemoteControl(on: boolean): Promise<void> {

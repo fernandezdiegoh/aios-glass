@@ -242,6 +242,11 @@
           ],
           "default": "dedicated",
           "markdownDescription": "Where rituals/actions run native Claude."
+        },
+        "aiosGlass.remoteControl": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Append `--remote-control` when AIOS Glass launches native Claude, so sessions are controllable remotely. Toggle from AIOS Home → cog → Remote control."
         }
       }
     },

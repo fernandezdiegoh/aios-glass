@@ -4,6 +4,13 @@ All notable changes to AIOS Glass are documented here. Format inspired by [Keep 
 
 ## [0.0.1] — Unreleased
 
+### Changed — Refinement pass 3 (feedback)
+- **Resume** now uses `claude --resume` (session picker), not `--continue`.
+- **Status** moved out of a card → a header badge beside the cog: **✓ up to date** / **updates available** (click → `/aios:update`).
+- **Create** card → one dotted button per element (New agent / skill / plugin / command / template / hook / MCP); all open the same AIOS builder with the right instruction.
+- **Quick** card now holds Browse agents (search picker) · Browse skills · Run a command · Resume. **Skills card removed**; **Agents card** shows only running workers.
+- **Remote control** defaults **on** (was off, so it read "off"); toggle persists and appends `--remote-control` to launches.
+
 ### Changed — Refinement pass 2 (feedback)
 - **Calendar**: caption trimmed to "Click to read · ⌘/Ctrl-click to edit"; **only days with a note are clickable** — no more accidental note creation on empty days.
 - **Daily ritual loop** card (hero): the three carrying commands (today → close-session → close-day) with the "this is how it compounds" framing.
