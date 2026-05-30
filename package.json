@@ -237,15 +237,13 @@
         },
         "aiosGlass.terminalMode": {
           "type": "string",
-          "enum": ["dedicated", "active", "new", "ask"],
+          "enum": ["ask", "active"],
           "enumDescriptions": [
-            "Reuse a single dedicated 'AIOS · Claude' terminal (create it if absent)",
-            "Run in the currently active terminal if one exists, else create one",
-            "Always open a fresh terminal",
-            "Ask each time which terminal to use (existing ones or a new one)"
+            "Ask each time which terminal to use (existing ones, or a new one)",
+            "Use the focused terminal (assumed to have a live Claude session), else open a new one"
           ],
-          "default": "dedicated",
-          "markdownDescription": "Where rituals/actions run native Claude."
+          "default": "ask",
+          "markdownDescription": "Where commands & skills run. (Agents, workers, and resume always open a new terminal.) A new terminal runs `claude \"/slash\"`; an existing/active one gets the bare `/slash` typed into the Claude session there."
         },
         "aiosGlass.remoteControl": {
           "type": "boolean",

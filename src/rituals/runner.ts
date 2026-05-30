@@ -3,64 +3,84 @@ import { AiosCommand, discoverCommands, expandHome, resolveCommandsDir } from '.
 import * as path from 'path';
 
 /**
- * The core "glass" mechanic of AIOS Glass: a click in the UI launches the
- * existing AIOS slash command via native Claude Code in an integrated
- * terminal. We trigger the engine; we don't reimplement it.
+ * The core "glass" mechanic: a click launches an existing AIOS command via
+ * native Claude. We trigger the engine; we never reimplement it.
+ *
+ * Terminal model:
+ *  - In-session actions (commands, skills) honor `aiosGlass.terminalMode`:
+ *      · ask    → pick a terminal each time (existing ones, or a new one)
+ *      · active → use the focused terminal (assumed to have a live Claude)
+ *    A NEW terminal runs `claude "/slash"`; an EXISTING/active terminal gets
+ *    the bare `/slash` typed into the Claude session already running there.
+ *  - Always-new actions (spawn agent, spawn worker, resume, builder, auth)
+ *    always open a fresh terminal and run the full shell command.
  */
-const DEDICATED_NAME = 'AIOS · Claude';
+
+const TERM_NAME = 'AIOS · Claude';
 
 function frameworkRoot(): string | undefined {
-  // The commands dir is <root>/plugins/aios/commands — walk back to <root>.
   const dir = resolveCommandsDir();
   if (dir) return path.resolve(dir, '..', '..', '..');
   const configured = vscode.workspace.getConfiguration('aiosGlass').get<string>('frameworkPath', '~/aios');
   return configured ? expandHome(configured) : undefined;
 }
 
-/**
- * Resolve the terminal to run in, honoring `aiosGlass.terminalMode`:
- * dedicated (reuse one named terminal) · active (current, else new) ·
- * new (always fresh) · ask (pick existing or new each time).
- */
-async function getTerminal(): Promise<vscode.Terminal | undefined> {
-  const mode = vscode.workspace.getConfiguration('aiosGlass').get<string>('terminalMode', 'dedicated');
-  const cwd = frameworkRoot();
-
-  switch (mode) {
-    case 'new':
-      return vscode.window.createTerminal({ name: DEDICATED_NAME, cwd });
-
-    case 'active':
-      return vscode.window.activeTerminal ?? vscode.window.createTerminal({ name: DEDICATED_NAME, cwd });
-
-    case 'ask': {
-      const NEW = '＋ New terminal';
-      const names = vscode.window.terminals.map((t) => t.name);
-      const choice = await vscode.window.showQuickPick([NEW, ...names], {
-        title: 'Run native Claude in…',
-        placeHolder: 'Pick a terminal'
-      });
-      if (choice === undefined) return undefined; // cancelled
-      if (choice === NEW) return vscode.window.createTerminal({ name: DEDICATED_NAME, cwd });
-      return vscode.window.terminals.find((t) => t.name === choice)
-        ?? vscode.window.createTerminal({ name: DEDICATED_NAME, cwd });
-    }
-
-    case 'dedicated':
-    default:
-      return vscode.window.terminals.find((t) => t.name === DEDICATED_NAME)
-        ?? vscode.window.createTerminal({ name: DEDICATED_NAME, cwd });
-  }
+function newTerminal(): vscode.Terminal {
+  return vscode.window.createTerminal({ name: TERM_NAME, cwd: frameworkRoot() });
 }
 
-/**
- * Run an AIOS ritual. If the command declares an `argument-hint`, prompt for
- * the (optional) argument string first — this is the seed of the future
- * "args-as-forms" surface; for now it's a single input box.
- */
+function claudeBin(): string {
+  return vscode.workspace.getConfiguration('aiosGlass').get<string>('claudeCommand', 'claude') || 'claude';
+}
+
+function rcFlag(): string {
+  return vscode.workspace.getConfiguration('aiosGlass').get<boolean>('remoteControl', true) ? ' --remote-control' : '';
+}
+
+function shellQuote(s: string): string {
+  return `'${s.replace(/'/g, `'\\''`)}'`;
+}
+
+/** Resolve the target terminal for an in-session action (ask/active). */
+async function pickTarget(): Promise<{ terminal: vscode.Terminal; isNew: boolean } | undefined> {
+  const mode = vscode.workspace.getConfiguration('aiosGlass').get<string>('terminalMode', 'ask');
+
+  if (mode === 'active') {
+    const t = vscode.window.activeTerminal;
+    return t ? { terminal: t, isNew: false } : { terminal: newTerminal(), isNew: true };
+  }
+
+  // ask
+  const NEW = '＋ New terminal';
+  const names = vscode.window.terminals.map((t) => t.name);
+  const choice = await vscode.window.showQuickPick([NEW, ...names], {
+    title: 'Run in…', placeHolder: 'Pick a terminal'
+  });
+  if (choice === undefined) return undefined;
+  if (choice === NEW) return { terminal: newTerminal(), isNew: true };
+  return { terminal: vscode.window.terminals.find((t) => t.name === choice) ?? newTerminal(), isNew: true };
+}
+
+/** Run a slash command in-session: full `claude` launch in a new terminal, bare slash into an existing one. */
+async function runInSession(slash: string): Promise<void> {
+  const target = await pickTarget();
+  if (!target) return;
+  target.terminal.show(true);
+  target.terminal.sendText(target.isNew ? `${claudeBin()}${rcFlag()} ${shellQuote(slash)}` : slash);
+}
+
+/** Run a full shell command line in a fresh terminal (always-new actions). */
+function runNew(cmdline: string): void {
+  const t = newTerminal();
+  t.show(true);
+  t.sendText(cmdline);
+}
+
+// ── In-session actions (ask/active) ───────────────────────────────────────
+
+/** Run an AIOS ritual; prompts for args first if the command declares an argument-hint. */
 export async function runRitual(command: AiosCommand): Promise<void> {
   let slash = `/aios:${command.name}`;
-
   if (command.argumentHint) {
     const arg = await vscode.window.showInputBox({
       title: `/aios:${command.name}`,
@@ -68,14 +88,23 @@ export async function runRitual(command: AiosCommand): Promise<void> {
       placeHolder: command.argumentHint,
       ignoreFocusOut: true
     });
-    if (arg === undefined) return; // user cancelled
+    if (arg === undefined) return;
     if (arg.trim()) slash += ` ${arg.trim()}`;
   }
-
-  await launchSlash(slash);
+  await runInSession(slash);
 }
 
-/** Quick-pick across all commands, then run the chosen one (Home "Run a command"). */
+/** Launch /aios:<name> directly (no arg prompt) — used by Home cards. */
+export async function launchAios(name: string, args?: string): Promise<void> {
+  await runInSession(`/aios:${name}${args ? ` ${args}` : ''}`);
+}
+
+/** Invoke a skill (`/<skill-name>`) in-session. */
+export async function launchSkill(name: string): Promise<void> {
+  await runInSession(`/${name}`);
+}
+
+/** Quick-pick across all commands, then run the chosen one. */
 export async function runRitualPicker(): Promise<void> {
   const cmds = discoverCommands();
   const pick = await vscode.window.showQuickPick(
@@ -85,82 +114,29 @@ export async function runRitualPicker(): Promise<void> {
   if (pick) await runRitual(pick.cmd);
 }
 
-/** Launch an /aios:<name> command directly (no arg prompt) — used by Home cards. */
-export async function launchAios(name: string, args?: string): Promise<void> {
-  await launchSlash(`/aios:${name}${args ? ` ${args}` : ''}`);
-}
+// ── Always-new actions ────────────────────────────────────────────────────
 
-/** Invoke a skill in native Claude (skills are triggered as `/<skill-name>`). */
-export async function launchSkill(name: string): Promise<void> {
-  await launchSlash(`/${name}`);
-}
-
-/** Launch native Claude with a natural-language prompt (used by "create new" flows). */
-export async function launchPrompt(text: string): Promise<void> {
-  const claude = claudeBin();
-  const terminal = await getTerminal();
-  if (!terminal) return;
-  terminal.show(true);
-  terminal.sendText(`${claude}${rcFlag()} ${shellQuote(text)}`);
-}
-
-/** Resume a Claude conversation (opens the session picker via --resume). */
-export async function launchResume(): Promise<void> {
-  const claude = claudeBin();
-  const terminal = await getTerminal();
-  if (!terminal) return;
-  terminal.show(true);
-  terminal.sendText(`${claude}${rcFlag()} --resume`);
-}
-
-/** Kill a running spawned worker via the spawn-kill wrapper. */
-export async function launchKill(name: string): Promise<void> {
-  const terminal = await getTerminal();
-  if (!terminal) return;
-  terminal.show(true);
-  terminal.sendText(`spawn-kill ${name}`);
-}
-
-/** `--remote-control` flag when enabled, so the session is remotely controllable. */
-function rcFlag(): string {
-  return vscode.workspace.getConfiguration('aiosGlass').get<boolean>('remoteControl', true) ? ' --remote-control' : '';
-}
-
-/** Run a bare claude subcommand (e.g. `auth login`) in the configured terminal. */
-export async function launchClaude(subcommand: string): Promise<void> {
-  const claude = claudeBin();
-  const terminal = await getTerminal();
-  if (!terminal) return;
-  terminal.show(true);
-  terminal.sendText(`${claude} ${subcommand}`);
-}
-
-/** Spawn a named AIOS worker via the `spawn` zsh wrapper (with an optional task). */
+/** Spawn a named worker via the spawn wrapper (always a fresh terminal). */
 export async function launchSpawn(name: string, task?: string): Promise<void> {
-  const terminal = await getTerminal();
-  if (!terminal) return;
-  terminal.show(true);
-  terminal.sendText(`spawn ${name}${task && task.trim() ? ` ${shellQuote(task.trim())}` : ''}`);
+  runNew(`spawn ${name}${task && task.trim() ? ` ${shellQuote(task.trim())}` : ''}`);
 }
 
-/**
- * Low-level: run a slash command as native Claude's initial prompt.
- * No --permission-mode flag — Claude reads `permissions.defaultMode` from
- * settings.json natively, which the Config card writes.
- */
-async function launchSlash(slash: string): Promise<void> {
-  const claude = claudeBin();
-  const terminal = await getTerminal();
-  if (!terminal) return;
-  terminal.show(true);
-  terminal.sendText(`${claude}${rcFlag()} ${shellQuote(slash)}`);
+/** Resume a Claude conversation — always a new terminal with the session picker. */
+export async function launchResume(): Promise<void> {
+  runNew(`${claudeBin()}${rcFlag()} --resume`);
 }
 
-function claudeBin(): string {
-  return vscode.workspace.getConfiguration('aiosGlass').get<string>('claudeCommand', 'claude') || 'claude';
+/** Kill a running spawned worker via spawn-kill. */
+export async function launchKill(name: string): Promise<void> {
+  runNew(`spawn-kill ${name}`);
 }
 
-function shellQuote(s: string): string {
-  // Single-quote for POSIX shells; escape embedded single quotes.
-  return `'${s.replace(/'/g, `'\\''`)}'`;
+/** Launch native Claude with a natural-language prompt (builder flows) — fresh terminal. */
+export async function launchPrompt(text: string): Promise<void> {
+  runNew(`${claudeBin()}${rcFlag()} ${shellQuote(text)}`);
+}
+
+/** Run a bare claude subcommand (e.g. `auth login`) in a fresh terminal. */
+export async function launchClaude(subcommand: string): Promise<void> {
+  runNew(`${claudeBin()} ${subcommand}`);
 }

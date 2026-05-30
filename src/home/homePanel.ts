@@ -7,6 +7,7 @@ import { listRunningAgents } from '../agents/running';
 import { discoverSkills } from '../capabilities/capabilities';
 import { discoverCommands } from '../aios/commands';
 import { readCompanies, readCollabSpaces, readFrameworkStatus, checkForUpdates } from '../spaces/spaces';
+import { currentTerminalMode } from './config';
 
 /**
  * The AIOS Home dashboard — a branded webview panel (editor tab) that is the
@@ -90,7 +91,8 @@ export class HomePanel {
       commands: discoverCommands().length,
       companies: readCompanies().map((c) => ({ name: c.name, lastSync: c.lastSync })),
       collab: readCollabSpaces().map((s) => ({ name: s.name })),
-      framework: readFrameworkStatus() ?? null
+      framework: readFrameworkStatus() ?? null,
+      terminalMode: currentTerminalMode()
     });
   }
 
@@ -144,8 +146,12 @@ export class HomePanel {
   .hbadge.ok{color:var(--ok); border-color:rgba(90,209,154,.4)}
   .hbadge.upd{color:var(--accent); border-color:var(--accent-line); cursor:pointer}
   .hbadge.upd:hover{background:var(--accent-glow)}
-  .cols{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:16px; align-items:start}
+  .cols{display:grid; grid-template-columns:1fr; gap:16px; align-items:start}
+  @media(min-width:760px){ .cols{grid-template-columns:1fr 1fr} }
+  @media(min-width:1100px){ .cols{grid-template-columns:1.25fr 1.25fr 0.7fr} }
   .col{display:flex; flex-direction:column; gap:16px; min-width:0}
+  .col.minor .ctitle{color:var(--subtle)}
+  .col.minor .card{background:transparent}
   .card{background:var(--surface-1); border:1px solid var(--line); border-radius:16px; padding:18px}
   .card.hero{border-color:var(--accent-line)}
   .ctitle{font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.14em; color:var(--subtle);
@@ -220,6 +226,12 @@ export class HomePanel {
         <table><thead><tr id="dow"></tr></thead><tbody id="cal"></tbody></table>
         <p class="muted">Click to read · ⌘/Ctrl-click to edit.</p>
       </section>
+
+      <section class="card">
+        <p class="ctitle">Terminal</p>
+        <button class="btn" id="terminalMode">Control <span class="val" id="vTerminal">ask</span></button>
+        <p class="muted">ask = pick a terminal each run · active = use the focused one. Agents, workers &amp; resume always open a new terminal.</p>
+      </section>
     </div>
 
     <div class="col">
@@ -246,7 +258,7 @@ export class HomePanel {
       </section>
     </div>
 
-    <div class="col">
+    <div class="col minor">
       <section class="card">
         <p class="ctitle">Create</p>
         <button class="btn add" data-create="agent">＋ New agent</button>
@@ -281,6 +293,7 @@ export class HomePanel {
   document.getElementById('cog').addEventListener('click', () => run('aios.openConfigMenu'));
   document.getElementById('help').addEventListener('click', () => run('aios.openDoc', 'cheatsheet'));
   document.getElementById('spawnWorker').addEventListener('click', () => run('aios.spawnWorker'));
+  document.getElementById('terminalMode').addEventListener('click', () => run('aios.terminalMode'));
   document.getElementById('resume').addEventListener('click', () => run('aios.resume'));
   document.getElementById('cmdPicker').addEventListener('click', () => run('aios.runRitualPicker'));
   document.getElementById('manageAgents').addEventListener('click', () => run('aios.manageAgents'));
@@ -308,6 +321,7 @@ export class HomePanel {
       document.getElementById('vCollab').textContent = cl.length + '';
       const names = co.map(x => x.name).concat(cl.map(x => x.name));
       if (names.length) document.getElementById('spacesList').textContent = names.join(' · ');
+      document.getElementById('vTerminal').textContent = msg.terminalMode || 'ask';
     } else if (msg.type === 'running'){
       const r = msg.running || [];
       const v = document.getElementById('vRunning'); v.textContent = r.length + '';

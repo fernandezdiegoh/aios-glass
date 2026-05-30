@@ -13,6 +13,7 @@ import { companyAction, collaborateAction } from './spaces/spacesActions';
 import { launchAios, runRitualPicker, launchResume, launchKill } from './rituals/runner';
 import { skillsPicker } from './capabilities/capabilities';
 import { openConfigMenu } from './home/configMenu';
+import { TERMINAL_OPTIONS, setTerminalMode } from './home/config';
 import { createCustom, CreateKind, CREATE_KINDS } from './create/create';
 import { listRunningAgents } from './agents/running';
 import { frameworkRoot } from './home/vault';
@@ -54,6 +55,10 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('aios.updateFramework', () => launchAios('update')),
 
     vscode.commands.registerCommand('aios.openConfigMenu', () => openConfigMenu()),
+    vscode.commands.registerCommand('aios.terminalMode', async () => {
+      const pick = await vscode.window.showQuickPick(TERMINAL_OPTIONS, { title: 'Terminal control', placeHolder: 'ask · active' });
+      if (pick) { await setTerminalMode(pick); HomePanel.current?.refresh(); }
+    }),
     vscode.commands.registerCommand('aios.openDoc', async (key: string) => {
       const root = frameworkRoot();
       const file = DOC_FILES[key];

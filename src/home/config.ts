@@ -28,10 +28,10 @@ export const MODEL_OPTIONS: ModelOption[] = [
 
 export const MODE_OPTIONS = ['default', 'auto', 'acceptEdits', 'plan', 'bypassPermissions'];
 
-export const TERMINAL_OPTIONS = ['dedicated', 'active', 'new', 'ask'];
+export const TERMINAL_OPTIONS = ['ask', 'active'];
 
 export function currentTerminalMode(): string {
-  return vscode.workspace.getConfiguration('aiosGlass').get<string>('terminalMode', 'dedicated') || 'dedicated';
+  return vscode.workspace.getConfiguration('aiosGlass').get<string>('terminalMode', 'ask') || 'ask';
 }
 
 export async function setTerminalMode(value: string): Promise<void> {
