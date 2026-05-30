@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { getMonthData, openDailyNote } from './calendar';
-import { operatorName, primaryName } from './vault';
+import { operatorName, primaryName, countNotes } from './vault';
 import { launchAios } from '../rituals/runner';
 import { discoverAgents } from '../agents/agents';
 import { listRunningAgents } from '../agents/running';
@@ -92,7 +92,10 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       companies: readCompanies().map((c) => ({ name: c.name, lastSync: c.lastSync })),
       collab: readCollabSpaces().map((s) => ({ name: s.name })),
       framework: readFrameworkStatus() ?? null,
-      terminalMode: currentTerminalMode()
+      terminalMode: currentTerminalMode(),
+      declared: countNotes('declared'),
+      observed: countNotes('observed'),
+      projects: countNotes('projects')
     });
   }
 
@@ -245,6 +248,11 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <button class="btn" id="companyAction">Companies <span class="val" id="vCompanies">—</span></button>
         <button class="btn" id="collaborateAction">Collaboration <span class="val" id="vCollab">—</span></button>
       </section>
+
+      <section class="card">
+        <p class="ctitle">Projects</p>
+        <button class="btn" id="browseProjects">What's in flight <span class="val" id="vProjects">—</span></button>
+      </section>
     </div>
 
     <div class="col minor">
@@ -253,6 +261,13 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <button class="btn" data-doc="intent">INTENT.md <span class="k">Autonomy levels</span></button>
         <button class="btn" data-doc="user">USER.md <span class="k">Personalizations</span></button>
         <p class="muted">Click to read · ⌘-click to edit — or just ask Claude to update them.</p>
+      </section>
+
+      <section class="card">
+        <p class="ctitle">Context</p>
+        <button class="btn" id="browseDeclared">Declared <span class="val" id="vDeclared">—</span></button>
+        <button class="btn" id="browseObserved">Observed <span class="val" id="vObserved">—</span></button>
+        <p class="muted">Declared = what you've told Claude · Observed = what Claude has learned.</p>
       </section>
 
       <section class="card">
@@ -285,6 +300,9 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   document.getElementById('skillsPicker').addEventListener('click', () => run('aios.skillsPicker'));
   document.getElementById('companyAction').addEventListener('click', () => run('aios.companyAction'));
   document.getElementById('collaborateAction').addEventListener('click', () => run('aios.collaborateAction'));
+  document.getElementById('browseProjects').addEventListener('click', () => run('aios.browseContext', 'projects'));
+  document.getElementById('browseDeclared').addEventListener('click', () => run('aios.browseContext', 'declared'));
+  document.getElementById('browseObserved').addEventListener('click', () => run('aios.browseContext', 'observed'));
   document.getElementById('updBadge').addEventListener('click', () => {
     if (document.getElementById('updBadge').classList.contains('upd')) run('aios.updateFramework');
     else vscode.postMessage({ type: 'recheck' });
@@ -304,6 +322,9 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       document.getElementById('vCompanies').textContent = (msg.companies || []).length + '';
       document.getElementById('vCollab').textContent = (msg.collab || []).length + '';
       var tm = msg.terminalMode || 'ask'; document.getElementById('vTerminal').textContent = tm.charAt(0).toUpperCase() + tm.slice(1);
+      document.getElementById('vProjects').textContent = (msg.projects || 0) + '';
+      document.getElementById('vDeclared').textContent = (msg.declared || 0) + '';
+      document.getElementById('vObserved').textContent = (msg.observed || 0) + '';
     } else if (msg.type === 'running'){
       const r = msg.running || [];
       const v = document.getElementById('vRunning'); v.textContent = r.length + '';

@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
 import { runRitual, launchAios, runRitualPicker, launchResume, launchKill, revealAgentTerminal, launchPrimary } from './rituals/runner';
-import { primaryName } from './home/vault';
+import { primaryName, contextDir, ContextKind } from './home/vault';
 import { AiosCommand, resolveCommandsDir } from './aios/commands';
 import { HomeViewProvider } from './home/homePanel';
 import { spawnAgentFlow, spawnWorker } from './agents/spawn';
@@ -65,6 +65,28 @@ export function activate(context: vscode.ExtensionContext): void {
       }
     }),
     vscode.commands.registerCommand('aios.openSource', () => vscode.commands.executeCommand('markdown.showSource')),
+    vscode.commands.registerCommand('aios.browseContext', async (kind: ContextKind) => {
+      const dir = contextDir(kind);
+      if (!dir) return;
+      let files: string[] = [];
+      try {
+        files = fs.readdirSync(dir).filter((f) => f.endsWith('.md') && f !== '_index.md').sort();
+      } catch { /* dir missing */ }
+      if (files.length === 0) {
+        void vscode.window.showInformationMessage(`AIOS Glass: no notes in ${kind}.`);
+        return;
+      }
+      const labels: Record<ContextKind, string> = {
+        declared: 'Declared — what you’ve told Claude',
+        observed: 'Observed — what Claude has learned',
+        projects: 'Projects'
+      };
+      const pick = await vscode.window.showQuickPick(
+        files.map((f) => ({ label: f.replace(/\.md$/, ''), file: f })),
+        { title: labels[kind], placeHolder: 'Open a note' }
+      );
+      if (pick) await vscode.commands.executeCommand('markdown.showPreview', vscode.Uri.file(path.join(dir, pick.file)));
+    }),
     vscode.commands.registerCommand('aios.runRitualPicker', () => runRitualPicker()),
     vscode.commands.registerCommand('aios.skillsPicker', () => skillsPicker()),
     vscode.commands.registerCommand('aios.createCustom', async (kind?: CreateKind) => {

@@ -75,6 +75,27 @@ export function primaryName(): string {
   return 'aios';
 }
 
+export type ContextKind = 'declared' | 'observed' | 'projects';
+
+/** Absolute path to a context/projects folder in the vault. */
+export function contextDir(kind: ContextKind): string | undefined {
+  const v = vaultRoot();
+  if (!v) return undefined;
+  const sub = kind === 'projects' ? '00 - notes/projects' : `00 - notes/context/${kind}`;
+  return path.join(v, sub);
+}
+
+/** Count top-level .md notes in a context/projects folder (excludes _index.md). */
+export function countNotes(kind: ContextKind): number {
+  const dir = contextDir(kind);
+  if (!dir) return 0;
+  try {
+    return fs.readdirSync(dir).filter((f) => f.endsWith('.md') && f !== '_index.md').length;
+  } catch {
+    return 0;
+  }
+}
+
 function dirExists(p: string): boolean {
   try {
     return fs.statSync(p).isDirectory();
