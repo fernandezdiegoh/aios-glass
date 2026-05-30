@@ -95,6 +95,8 @@ async function terminalHasClaude(terminal: vscode.Terminal): Promise<boolean> {
         if (!childrenOf.has(ppid)) childrenOf.set(ppid, []);
         childrenOf.get(ppid)!.push(pid);
       }
+      // Check the shell process itself, then walk its descendants.
+      if (path.basename(exeOf.get(shellPid) ?? '') === 'claude') return resolve(true);
       const stack = [shellPid];
       const seen = new Set<number>();
       while (stack.length) {
