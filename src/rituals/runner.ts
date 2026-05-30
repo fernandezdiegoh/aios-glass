@@ -27,8 +27,22 @@ function frameworkRoot(): string | undefined {
   return configured ? expandHome(configured) : undefined;
 }
 
-function newTerminal(): vscode.Terminal {
-  return vscode.window.createTerminal({ name: TERM_NAME, cwd: frameworkRoot() });
+/**
+ * Per-action terminal styling. `icon` is a codicon id (or our contributed
+ * `aios-mark`); `color` is a `terminal.ansi*` ThemeColor id — VS Code only
+ * allows terminal tab colors from the ANSI palette, not arbitrary hex, so the
+ * brand palette lives in the Home webview (the status dots) while terminal
+ * tabs get a recognizable-but-themed tint per action type.
+ */
+interface TermStyle { name?: string; icon?: string; color?: string; }
+
+function newTerminal(style?: TermStyle): vscode.Terminal {
+  return vscode.window.createTerminal({
+    name: style?.name || TERM_NAME,
+    cwd: frameworkRoot(),
+    iconPath: style?.icon ? new vscode.ThemeIcon(style.icon) : undefined,
+    color: style?.color ? new vscode.ThemeColor(style.color) : undefined,
+  });
 }
 
 function claudeBin(): string {
@@ -113,8 +127,8 @@ async function terminalHasClaude(terminal: vscode.Terminal): Promise<boolean> {
 }
 
 /** Run a full shell command line in a fresh terminal (always-new actions). */
-function runNew(cmdline: string): void {
-  const t = newTerminal();
+function runNew(cmdline: string, style?: TermStyle): void {
+  const t = newTerminal(style);
   t.show(true);
   t.sendText(cmdline);
 }
@@ -165,7 +179,11 @@ export async function runRitualPicker(): Promise<void> {
 
 /** Spawn a named worker via the spawn wrapper (always a fresh terminal). */
 export async function launchSpawn(name: string, task?: string): Promise<void> {
-  runNew(`spawn ${name}${task && task.trim() ? ` ${shellQuote(task.trim())}` : ''}`);
+  const isBuilder = name === 'aios-builder';
+  runNew(
+    `spawn ${name}${task && task.trim() ? ` ${shellQuote(task.trim())}` : ''}`,
+    { name, icon: isBuilder ? 'tools' : 'robot', color: isBuilder ? 'terminal.ansiYellow' : 'terminal.ansiCyan' }
+  );
 }
 
 /**
@@ -178,17 +196,17 @@ export async function launchPrimary(name: string): Promise<void> {
     await revealAgentTerminal(name);
     return;
   }
-  runNew(name);
+  runNew(name, { name, icon: 'aios-mark', color: 'terminal.ansiMagenta' });
 }
 
 /** Resume a Claude conversation — always a new terminal with the session picker. */
 export async function launchResume(): Promise<void> {
-  runNew(`${claudeBin()} --resume`);
+  runNew(`${claudeBin()} --resume`, { name: 'resume', icon: 'history', color: 'terminal.ansiBlue' });
 }
 
 /** Kill a running spawned worker via spawn-kill. */
 export async function launchKill(name: string): Promise<void> {
-  runNew(`spawn-kill ${name}`);
+  runNew(`spawn-kill ${name}`, { name: `kill ${name}`, icon: 'trash', color: 'terminal.ansiRed' });
 }
 
 /** pid → ppid map from `ps`, for walking the process tree. */
@@ -241,9 +259,9 @@ export async function revealAgentTerminal(name: string, pid?: number): Promise<v
   void vscode.window.showInformationMessage(`AIOS Glass: "${name}" isn't a terminal in this window — it may be running in another window.`);
 }
 
-/** Launch native Claude with a natural-language prompt (builder flows) — fresh terminal. */
+/** Launch native Claude with a natural-language prompt — fresh terminal. */
 export async function launchPrompt(text: string): Promise<void> {
-  runNew(`${claudeBin()} ${shellQuote(text)}`);
+  runNew(`${claudeBin()} ${shellQuote(text)}`, { name: 'AIOS', icon: 'aios-mark' });
 }
 
 /** Run a bare claude subcommand (e.g. `auth login`) in a fresh terminal. */

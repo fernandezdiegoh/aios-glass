@@ -20,6 +20,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   public static current: HomeViewProvider | undefined;
 
   private view?: vscode.WebviewView;
+  private runningTimer?: ReturnType<typeof setInterval>;
 
   constructor(private readonly extensionUri: vscode.Uri) {
     HomeViewProvider.current = this;
@@ -31,8 +32,21 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     webviewView.webview.html = this.html(webviewView.webview);
     webviewView.webview.onDidReceiveMessage((msg) => this.onMessage(msg));
     // Re-check status/running each time the view becomes visible again (e.g.
-    // after running /aios:update in a terminal and switching back).
-    webviewView.onDidChangeVisibility(() => { if (webviewView.visible) this.recheck(); });
+    // after running /aios:update in a terminal and switching back), and poll
+    // the running list WHILE visible so newly-spawned sessions and busy⇄idle
+    // status changes show up live without a manual refresh. Polling stops when
+    // the view is hidden (no wasted cycles). Reading the session registry is
+    // cheap (small dir + JSON parse + liveness check).
+    const startPolling = () => {
+      if (this.runningTimer) return;
+      this.runningTimer = setInterval(() => void this.refreshRunning(), 4000);
+    };
+    const stopPolling = () => { if (this.runningTimer) { clearInterval(this.runningTimer); this.runningTimer = undefined; } };
+    webviewView.onDidChangeVisibility(() => {
+      if (webviewView.visible) { this.recheck(); startPolling(); } else { stopPolling(); }
+    });
+    webviewView.onDidDispose(() => stopPolling());
+    startPolling();
   }
 
   refresh(): void {
