@@ -289,11 +289,16 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <button class="btn" id="cmdPicker" title="Browse and run any /aios: command">Run a command <span class="val" id="vCommands">—</span></button>
         <button class="btn" id="spawnWorker" title="Spawn a session you name (e.g. feat-checkout) — or leave the name blank for a random handle — with an optional task">Spawn a session <span class="k">name · task</span></button>
         <button class="btn accent" id="goWithAgents" title="Spawn the agents your latest daily note suggests under “Agents can handle” — one terminal each">🤖 Go with agents <span class="val" id="vGoAgents">—</span></button>
+      </section>
 
-        <p class="ctitle">Agents running</p>
-        <button class="btn" id="manageAgents">Running <span class="val" id="vRunning">0</span></button>
+      <section class="card">
+        <p class="ctitle">Sessions Running</p>
+        <button class="btn" id="toggleRunning" title="Show / hide your live Claude sessions"><span id="runCaret">▾</span> Running <span class="val" id="vRunning">0</span></button>
         <div class="runlist" id="runningList"></div>
+        <p class="muted" id="runHint">Click a session to reveal · trash to kill.</p>
+      </section>
 
+      <section class="card">
         <p class="ctitle">Workspaces</p>
         <button class="btn" id="companyAction">Companies <span class="val" id="vCompanies">—</span></button>
         <button class="btn" id="collaborateAction">Collaboration <span class="val" id="vCollab">—</span></button>
@@ -357,7 +362,15 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   document.getElementById('spawnWorker').addEventListener('click', () => run('aios.spawnWorker'));
   document.getElementById('resume').addEventListener('click', () => run('aios.resume'));
   document.getElementById('cmdPicker').addEventListener('click', () => run('aios.runRitualPicker'));
-  document.getElementById('manageAgents').addEventListener('click', () => run('aios.manageAgents'));
+  let runOpen = true;
+  function applyRunOpen(){
+    const list = document.getElementById('runningList');
+    const hasItems = list.children.length > 0;
+    list.style.display = runOpen ? '' : 'none';
+    document.getElementById('runHint').style.display = (runOpen && hasItems) ? '' : 'none';
+    document.getElementById('runCaret').textContent = runOpen ? '▾' : '▸';
+  }
+  document.getElementById('toggleRunning').addEventListener('click', () => { runOpen = !runOpen; applyRunOpen(); });
   document.getElementById('browseAgents').addEventListener('click', () => run('aios.spawnAgent'));
   document.getElementById('skillsPicker').addEventListener('click', () => run('aios.skillsPicker'));
   document.getElementById('companyAction').addEventListener('click', () => run('aios.companyAction'));
@@ -419,6 +432,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
             + '</button></div>';
         }).join('');
       }
+      applyRunOpen();
     } else if (msg.type === 'updateStatus'){
       const b = document.getElementById('updBadge');
       const fw = (msg.framework && msg.framework.hash) ? (' · ' + msg.framework.hash) : '';
