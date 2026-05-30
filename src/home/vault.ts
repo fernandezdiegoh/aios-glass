@@ -50,6 +50,31 @@ export function operatorName(): string {
   return '';
 }
 
+/**
+ * Primary session name from USER.md → ## Identity (first table row's name),
+ * mirroring install-wrappers.sh detect_primary_session. Fallback: "aios".
+ */
+export function primaryName(): string {
+  const root = frameworkRoot();
+  if (root) {
+    try {
+      const lines = fs.readFileSync(path.join(root, 'USER.md'), 'utf8').split(/\r?\n/);
+      let inSection = false;
+      for (const line of lines) {
+        if (/^##\s+Identity/.test(line)) { inSection = true; continue; }
+        if (inSection && /^##\s/.test(line)) break;
+        if (inSection && line.startsWith('|')) {
+          const raw = (line.split('|')[1] ?? '').replace(/`/g, '').trim();
+          if (raw && raw !== 'Name' && !/^[ -]+$/.test(raw)) return raw;
+        }
+      }
+    } catch {
+      // fall through
+    }
+  }
+  return 'aios';
+}
+
 function dirExists(p: string): boolean {
   try {
     return fs.statSync(p).isDirectory();

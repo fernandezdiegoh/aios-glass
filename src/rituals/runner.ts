@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { AiosCommand, discoverCommands, expandHome, resolveCommandsDir } from '../aios/commands';
 import * as path from 'path';
 import { execFile } from 'child_process';
+import { listRunningAgents } from '../agents/running';
 
 /**
  * The core "glass" mechanic: a click launches an existing AIOS command via
@@ -120,6 +121,19 @@ export async function runRitualPicker(): Promise<void> {
 /** Spawn a named worker via the spawn wrapper (always a fresh terminal). */
 export async function launchSpawn(name: string, task?: string): Promise<void> {
   runNew(`spawn ${name}${task && task.trim() ? ` ${shellQuote(task.trim())}` : ''}`);
+}
+
+/**
+ * Launch the primary session: if it's already running, focus it; otherwise run
+ * the named wrapper (e.g. `buddai`) in a fresh terminal to begin everything.
+ */
+export async function launchPrimary(name: string): Promise<void> {
+  const running = await listRunningAgents();
+  if (running.some((a) => a.name === name)) {
+    await revealAgentTerminal(name);
+    return;
+  }
+  runNew(name);
 }
 
 /** Resume a Claude conversation — always a new terminal with the session picker. */

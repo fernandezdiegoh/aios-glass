@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { getMonthData, openDailyNote } from './calendar';
-import { operatorName } from './vault';
+import { operatorName, primaryName } from './vault';
 import { launchAios } from '../rituals/runner';
 import { discoverAgents } from '../agents/agents';
 import { listRunningAgents } from '../agents/running';
@@ -75,6 +75,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     this.post({
       type: 'state',
       operator: operatorName(),
+      primary: primaryName(),
       agents: discoverAgents().length,
       skills: discoverSkills().length,
       commands: discoverCommands().length,
@@ -150,6 +151,10 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   .btn .val{float:right; color:var(--accent); font-family:var(--mono); font-size:12px}
   .btn.add{background:transparent; border:1px dashed var(--line); color:var(--subtle); font-size:13px; padding:9px 14px; margin-bottom:8px}
   .btn.add:hover{border-color:var(--accent-line); color:var(--accent); background:transparent}
+  .launch{display:flex; flex-direction:column; gap:8px; margin-bottom:2px}
+  .btn.primary{background:var(--accent); color:#0a0a0a; border-color:var(--accent); font-weight:700; text-align:center; padding:14px}
+  .btn.primary:hover{background:var(--accent-soft); border-color:var(--accent-soft)}
+  .btn.ghost{text-align:center}
   .muted{color:var(--muted); font-size:13px; margin:8px 0 0}
   .badge{display:inline-block; font-size:11px; font-weight:600; padding:2px 9px; border-radius:999px; border:1px solid var(--line); color:var(--subtle)}
   .badge.ok{color:var(--ok); border-color:rgba(90,209,154,.4)}
@@ -191,6 +196,11 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
 
   <div class="cols">
     <div class="col">
+      <div class="launch">
+        <button class="btn primary" id="launchPrimary">▶ Launch <span id="vPrimary">aios</span></button>
+        <button class="btn ghost" id="resume">Resume a session <span class="k">--resume</span></button>
+      </div>
+
       <section class="card hero">
         <p class="ctitle">Daily ritual loop</p>
         <button class="btn" data-ritual="today">Plan my day <span class="k">/today</span></button>
@@ -218,7 +228,6 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <button class="btn" id="skillsPicker">Load a skill <span class="val" id="vSkills">—</span></button>
         <button class="btn" id="cmdPicker">Run a command <span class="val" id="vCommands">—</span></button>
         <button class="btn" id="spawnWorker">Spawn an ad-hoc worker <span class="k">adj-animal</span></button>
-        <button class="btn" id="resume">Resume a session <span class="k">--resume</span></button>
 
         <p class="ctitle">Agents running</p>
         <button class="btn" id="manageAgents">Running <span class="val" id="vRunning">0</span></button>
@@ -267,6 +276,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   document.querySelectorAll('[data-create]').forEach((b) =>
     b.addEventListener('click', () => run('aios.createCustom', b.getAttribute('data-create'))));
 
+  document.getElementById('launchPrimary').addEventListener('click', () => run('aios.launchPrimary'));
   document.getElementById('cog').addEventListener('click', () => run('aios.openConfigMenu'));
   document.getElementById('help').addEventListener('click', () => run('aios.openDoc', 'cheatsheet'));
   document.getElementById('spawnWorker').addEventListener('click', () => run('aios.spawnWorker'));
@@ -289,6 +299,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   window.addEventListener('message', (e) => {
     const msg = e.data;
     if (msg.type === 'state'){
+      if (msg.primary) document.getElementById('vPrimary').textContent = msg.primary;
       document.getElementById('vAgents').textContent = (msg.agents || 0) + '';
       document.getElementById('vSkills').textContent = (msg.skills || 0) + '';
       document.getElementById('vCommands').textContent = (msg.commands || 0) + '';

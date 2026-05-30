@@ -1,7 +1,8 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
-import { runRitual, launchAios, runRitualPicker, launchResume, launchKill, revealAgentTerminal } from './rituals/runner';
+import { runRitual, launchAios, runRitualPicker, launchResume, launchKill, revealAgentTerminal, launchPrimary } from './rituals/runner';
+import { primaryName } from './home/vault';
 import { AiosCommand, resolveCommandsDir } from './aios/commands';
 import { HomeViewProvider } from './home/homePanel';
 import { spawnAgentFlow, spawnWorker } from './agents/spawn';
@@ -78,6 +79,7 @@ export function activate(context: vscode.ExtensionContext): void {
       await createCustom(kind);
     }),
 
+    vscode.commands.registerCommand('aios.launchPrimary', () => launchPrimary(primaryName())),
     vscode.commands.registerCommand('aios.resume', () => launchResume()),
 
     vscode.commands.registerCommand('aios.manageAgents', async () => {
