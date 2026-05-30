@@ -192,21 +192,52 @@ export async function launchKill(name: string): Promise<void> {
 }
 
 /**
- * Reveal a running worker's terminal: an integrated terminal renamed to the
- * agent if present, else (macOS) bring its Terminal.app window to the front.
+ * Reveal a running worker's terminal. Order:
+ *  1. An integrated terminal in THIS window named after the agent → show it.
+ *  2. (macOS) Focus the exact Terminal.app tab by the process's TTY (reliable —
+ *     the window title rarely matches the agent name).
+ *  3. Fallback: activate Terminal.app.
  */
-export async function revealAgentTerminal(name: string): Promise<void> {
-  const t = vscode.window.terminals.find((t) => t.name === name || t.name.includes(name));
-  if (t) {
-    t.show(false);
+export async function revealAgentTerminal(name: string, pid?: number): Promise<void> {
+  const integrated = vscode.window.terminals.find((t) => t.name === name || t.name.includes(name));
+  if (integrated) {
+    integrated.show(false);
     return;
   }
-  if (process.platform === 'darwin') {
-    const osa = `tell application "Terminal"\n activate\n try\n set index of (first window whose name contains "${name}") to 1\n end try\nend tell`;
-    execFile('osascript', ['-e', osa], () => { /* best-effort */ });
-  } else {
-    void vscode.window.showInformationMessage(`AIOS Glass: couldn't find an integrated terminal named "${name}".`);
+  if (process.platform !== 'darwin') {
+    void vscode.window.showInformationMessage(`AIOS Glass: "${name}" isn't an integrated terminal in this window (external reveal is macOS-only).`);
+    return;
   }
+  if (!pid) {
+    execFile('osascript', ['-e', 'tell application "Terminal" to activate'], () => {});
+    return;
+  }
+  // Resolve the process's TTY, then focus the Terminal tab that owns it.
+  execFile('ps', ['-o', 'tty=', '-p', String(pid)], (err, stdout) => {
+    const raw = (stdout || '').trim();
+    if (err || !raw || raw === '??') {
+      execFile('osascript', ['-e', 'tell application "Terminal" to activate'], () => {});
+      return;
+    }
+    let dev = raw.replace(/^\/dev\//, '');
+    if (!dev.startsWith('tty')) dev = `tty${dev}`; // "s003" → "ttys003"
+    const tty = `/dev/${dev}`;
+    const osa = [
+      'tell application "Terminal"',
+      '  activate',
+      '  repeat with w in windows',
+      '    repeat with t in tabs of w',
+      `      if tty of t is "${tty}" then`,
+      '        set selected tab of w to t',
+      '        set frontmost of w to true',
+      '        return',
+      '      end if',
+      '    end repeat',
+      '  end repeat',
+      'end tell'
+    ].join('\n');
+    execFile('osascript', ['-e', osa], () => {});
+  });
 }
 
 /** Launch native Claude with a natural-language prompt (builder flows) — fresh terminal. */

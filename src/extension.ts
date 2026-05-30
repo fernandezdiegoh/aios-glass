@@ -105,7 +105,7 @@ export function activate(context: vscode.ExtensionContext): void {
       ];
       const action = await vscode.window.showQuickPick(actions, { title: pick.agent.name, placeHolder: 'Action' });
       if (!action) return;
-      if (action.id === 'reveal') await revealAgentTerminal(pick.agent.name);
+      if (action.id === 'reveal') await revealAgentTerminal(pick.agent.name, pick.agent.pid);
       else if (action.id === 'copy') { await vscode.env.clipboard.writeText(pick.agent.name); void vscode.window.showInformationMessage(`Copied “${pick.agent.name}”.`); }
       else if (action.id === 'kill') await launchKill(pick.agent.name);
     }),
