@@ -156,6 +156,7 @@ export class HomePanel {
   .card.hero{border-color:var(--accent-line)}
   .ctitle{font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.14em; color:var(--subtle);
     margin:0 0 14px; display:flex; align-items:center; gap:8px}
+  .ctitle:not(:first-child){margin-top:22px}
   .ctitle::before{content:""; width:6px;height:6px;border-radius:50%; background:var(--accent)}
   .btn{display:block; width:100%; text-align:left; background:var(--surface-2); color:var(--ink);
     border:1px solid var(--line); border-radius:10px; padding:12px 14px; font-size:14px; cursor:pointer;
@@ -212,7 +213,7 @@ export class HomePanel {
         <button class="btn" data-ritual="today">Plan my day <span class="k">/today</span></button>
         <button class="btn" data-ritual="close-session">Close session <span class="k">/close-session</span></button>
         <button class="btn" data-ritual="close-day">Close the day <span class="k">/close-day</span></button>
-        <p class="muted">Three commands carry the system — work → close-session → close-day → tomorrow it's smarter.</p>
+        <p class="muted">Three commands compound the whole system. The framework routes and self-updates — but what compounds is the discipline behind these three.</p>
       </section>
 
       <section class="card">
@@ -235,19 +236,13 @@ export class HomePanel {
         <button class="btn" id="cmdPicker">Run a command <span class="val" id="vCommands">—</span></button>
         <button class="btn" id="spawnWorker">Spawn a worker <span class="k">adj-animal</span></button>
         <button class="btn" id="resume">Resume a session <span class="k">--resume</span></button>
-      </section>
 
-      <section class="card">
         <p class="ctitle">Agents running</p>
         <button class="btn" id="manageAgents">Running <span class="val" id="vRunning">0</span></button>
-        <p class="muted" id="runningList">no agents running</p>
-      </section>
 
-      <section class="card">
         <p class="ctitle">Spaces</p>
         <button class="btn" id="companyAction">Companies <span class="val" id="vCompanies">—</span></button>
         <button class="btn" id="collaborateAction">Collaboration <span class="val" id="vCollab">—</span></button>
-        <p class="muted" id="spacesList">mount · sync · invite · add-project</p>
       </section>
     </div>
 
@@ -265,8 +260,8 @@ export class HomePanel {
 
       <section class="card">
         <p class="ctitle">Personalizations</p>
-        <button class="btn" data-doc="intent">Intent &amp; autonomy <span class="k">INTENT.md</span></button>
-        <button class="btn" data-doc="user">Your config <span class="k">USER.md</span></button>
+        <button class="btn" data-doc="intent">INTENT.md <span class="k">Autonomy levels</span></button>
+        <button class="btn" data-doc="user">USER.md <span class="k">Personalizations</span></button>
         <p class="muted">Click to read · ⌘-click to edit.</p>
       </section>
 
@@ -314,17 +309,13 @@ export class HomePanel {
       document.getElementById('vAgents').textContent = (msg.agents || 0) + '';
       document.getElementById('vSkills').textContent = (msg.skills || 0) + '';
       document.getElementById('vCommands').textContent = (msg.commands || 0) + '';
-      const co = msg.companies || [], cl = msg.collab || [];
-      document.getElementById('vCompanies').textContent = co.length + '';
-      document.getElementById('vCollab').textContent = cl.length + '';
-      const names = co.map(x => x.name).concat(cl.map(x => x.name));
-      if (names.length) document.getElementById('spacesList').textContent = names.join(' · ');
+      document.getElementById('vCompanies').textContent = (msg.companies || []).length + '';
+      document.getElementById('vCollab').textContent = (msg.collab || []).length + '';
       var tm = msg.terminalMode || 'ask'; document.getElementById('vTerminal').textContent = tm.charAt(0).toUpperCase() + tm.slice(1);
     } else if (msg.type === 'running'){
       const r = msg.running || [];
       const v = document.getElementById('vRunning'); v.textContent = r.length + '';
       v.className = r.length ? 'val' : 'k';
-      document.getElementById('runningList').textContent = r.length ? (r[0].name + (r.length > 1 ? ' …' : '')) : 'no agents running';
     } else if (msg.type === 'updateStatus'){
       const b = document.getElementById('updBadge');
       const fw = (msg.framework && msg.framework.hash) ? (' · ' + msg.framework.hash) : '';
