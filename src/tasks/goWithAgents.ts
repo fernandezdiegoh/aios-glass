@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
 import { vaultRoot } from '../home/vault';
-import { launchAios } from '../rituals/runner';
+import { launchSpawn } from '../rituals/runner';
 
 interface Suggestion { task: string; agents: string[]; raw: string; }
 
@@ -67,18 +67,22 @@ export async function goWithAgents(): Promise<void> {
     return;
   }
 
-  const pick = await vscode.window.showQuickPick(
-    suggestions.map((s) => ({ label: s.task || s.agents[0], description: s.agents.join(' / '), detail: s.raw, s })),
-    { title: `Go with agents — ${path.basename(note, '.md')}`, placeHolder: 'Pick a task to hand to its agent', matchOnDetail: true }
+  // Multi-select (all pre-checked): each selected task spawns its agent in its
+  // OWN new terminal. Unlike "Launch an agent" (wear one hat in-session), this
+  // dispatches many parallel workers — you can't wear multiple hats at once —
+  // so it always opens a terminal per task.
+  const picks = await vscode.window.showQuickPick(
+    suggestions.map((s) => ({ label: s.task || s.agents[0], description: s.agents.join(' / '), detail: s.raw, picked: true, s })),
+    {
+      title: `Go with agents — ${path.basename(note, '.md')}`,
+      placeHolder: 'Each spawns its agent in its own terminal — uncheck any to skip',
+      canPickMany: true,
+      matchOnDetail: true,
+    }
   );
-  if (!pick) return;
+  if (!picks || picks.length === 0) return;
 
-  let agent = pick.s.agents[0];
-  if (pick.s.agents.length > 1) {
-    const chosen = await vscode.window.showQuickPick(pick.s.agents, { title: 'Which agent?', placeHolder: 'Pick the agent' });
-    if (!chosen) return;
-    agent = chosen;
+  for (const p of picks) {
+    await launchSpawn(p.s.agents[0], p.s.task); // first-listed agent; one terminal each
   }
-  // Wear the agent's hat in-session (Terminal Control), task as first assignment.
-  await launchAios('agent', agent + (pick.s.task ? ` — ${pick.s.task}` : ''));
 }
