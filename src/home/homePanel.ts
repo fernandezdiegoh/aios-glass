@@ -227,7 +227,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <button class="btn" id="browseAgents">Launch an agent <span class="val" id="vAgents">—</span></button>
         <button class="btn" id="skillsPicker">Load a skill <span class="val" id="vSkills">—</span></button>
         <button class="btn" id="cmdPicker">Run a command <span class="val" id="vCommands">—</span></button>
-        <button class="btn" id="spawnWorker">Spawn an ad-hoc worker <span class="k">adj-animal</span></button>
+        <button class="btn" id="spawnWorker">Spawn any worker <span class="k">adj-animal</span></button>
 
         <p class="ctitle">Agents running</p>
         <button class="btn" id="manageAgents">Running <span class="val" id="vRunning">0</span></button>
