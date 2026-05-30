@@ -252,7 +252,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <p class="ctitle">Personalizations</p>
         <button class="btn" data-doc="intent">INTENT.md <span class="k">Autonomy levels</span></button>
         <button class="btn" data-doc="user">USER.md <span class="k">Personalizations</span></button>
-        <p class="muted">Click to read · ⌘-click to edit.</p>
+        <p class="muted">Click to read · ⌘-click to edit — or just ask Claude to update them.</p>
       </section>
 
       <section class="card">
