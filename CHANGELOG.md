@@ -4,6 +4,15 @@ All notable changes to AIOS Glass are documented here. Format inspired by [Keep 
 
 ## [0.0.1] — Unreleased
 
+### Changed — Refinement pass 2 (feedback)
+- **Calendar**: caption trimmed to "Click to read · ⌘/Ctrl-click to edit"; **only days with a note are clickable** — no more accidental note creation on empty days.
+- **Daily ritual loop** card (hero): the three carrying commands (today → close-session → close-day) with the "this is how it compounds" framing.
+- **Quick** card: spawn agent · resume last session (`claude --continue`) · run a command.
+- **Agents → orchestrator**: live running-worker count + names (scans `ps` for `claude --name`), "Running" → manage → **spawn-kill**; "Browse all agents" focuses the sidebar.
+- **Create** card: one "Add a custom element" → picker of **agent / skill / plugin / command / template / hook / MCP**, each launching an interactive **AIOS builder** prompt (interview → pull skill-creator/templates/best-practices → scaffold under `custom/`).
+- **Cog**: real gear icon (was a sun glyph) + new **Remote control** toggle (appends `--remote-control` to launches).
+- Layout: calendar spans two rows + dense packing (no gap under the first card).
+
 ### Changed — Refinement pass (feedback)
 - **Header**: logo + "AIOS Glass" wordmark (was "Home"); greeting moved beside a **cog button** (top-right) that opens the Config menu — model / permission mode / terminal mode / login / logout / auth status. Config card removed from the grid.
 - **Agents**: discovery now requires `tags: [agent]`, excluding reference/eval docs that lived under agent folders (85 → 40 real agents).

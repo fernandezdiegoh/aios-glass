@@ -10,10 +10,11 @@ import { CapabilitiesProvider } from './capabilities/capabilitiesProvider';
 import { Capability } from './capabilities/capabilities';
 import { SpacesProvider } from './spaces/spacesProvider';
 import { companyAction, collaborateAction } from './spaces/spacesActions';
-import { launchAios, runRitualPicker } from './rituals/runner';
+import { launchAios, runRitualPicker, launchResume, launchKill } from './rituals/runner';
 import { skillsPicker } from './capabilities/capabilities';
 import { openConfigMenu } from './home/configMenu';
-import { createCustom, CreateKind } from './create/create';
+import { createCustom, CreateKind, CREATE_KINDS } from './create/create';
+import { listRunningAgents } from './agents/running';
 import { frameworkRoot } from './home/vault';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -69,11 +70,31 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('aios.skillsPicker', () => skillsPicker()),
     vscode.commands.registerCommand('aios.createCustom', async (kind?: CreateKind) => {
       if (!kind) {
-        const pick = await vscode.window.showQuickPick(['agent', 'skill', 'plugin'], { title: 'Create a new custom…' });
+        const pick = await vscode.window.showQuickPick(
+          CREATE_KINDS.map((k) => ({ label: `New ${k}`, value: k })),
+          { title: 'Add a custom element', placeHolder: 'Launches the AIOS builder' }
+        );
         if (!pick) return;
-        kind = pick as CreateKind;
+        kind = pick.value;
       }
       await createCustom(kind);
+    }),
+
+    vscode.commands.registerCommand('aios.resume', () => launchResume()),
+
+    vscode.commands.registerCommand('aios.manageAgents', async () => {
+      const running = await listRunningAgents();
+      if (running.length === 0) {
+        void vscode.window.showInformationMessage('AIOS Glass: no running agents detected.');
+        return;
+      }
+      const pick = await vscode.window.showQuickPick(
+        running.map((a) => ({ label: a.name, description: `pid ${a.pid}`, name: a.name })),
+        { title: 'Running agents', placeHolder: 'Pick an agent to manage' }
+      );
+      if (!pick) return;
+      const action = await vscode.window.showQuickPick(['Kill (spawn-kill)'], { title: pick.name });
+      if (action) await launchKill(pick.name);
     }),
 
     vscode.commands.registerCommand('aios.runRitual', (cmd: AiosCommand) => runRitual(cmd)),

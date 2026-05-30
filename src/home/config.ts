@@ -39,6 +39,15 @@ export async function setTerminalMode(value: string): Promise<void> {
   void vscode.window.showInformationMessage(`AIOS Glass: terminal mode set to ${value}.`);
 }
 
+export function remoteControlOn(): boolean {
+  return vscode.workspace.getConfiguration('aiosGlass').get<boolean>('remoteControl', false);
+}
+
+export async function setRemoteControl(on: boolean): Promise<void> {
+  await vscode.workspace.getConfiguration('aiosGlass').update('remoteControl', on, vscode.ConfigurationTarget.Global);
+  void vscode.window.showInformationMessage(`AIOS Glass: remote control ${on ? 'enabled' : 'disabled'} for launches.`);
+}
+
 export function currentAccount(): string {
   try {
     const json = JSON.parse(fs.readFileSync(claudeJsonPath(), 'utf8'));

@@ -96,7 +96,29 @@ export async function launchPrompt(text: string): Promise<void> {
   const terminal = await getTerminal();
   if (!terminal) return;
   terminal.show(true);
-  terminal.sendText(`${claude} ${shellQuote(text)}`);
+  terminal.sendText(`${claude}${rcFlag()} ${shellQuote(text)}`);
+}
+
+/** Resume the most recent Claude conversation in the framework dir. */
+export async function launchResume(): Promise<void> {
+  const claude = claudeBin();
+  const terminal = await getTerminal();
+  if (!terminal) return;
+  terminal.show(true);
+  terminal.sendText(`${claude}${rcFlag()} --continue`);
+}
+
+/** Kill a running spawned worker via the spawn-kill wrapper. */
+export async function launchKill(name: string): Promise<void> {
+  const terminal = await getTerminal();
+  if (!terminal) return;
+  terminal.show(true);
+  terminal.sendText(`spawn-kill ${name}`);
+}
+
+/** `--remote-control` flag when enabled, so the session is remotely controllable. */
+function rcFlag(): string {
+  return vscode.workspace.getConfiguration('aiosGlass').get<boolean>('remoteControl', false) ? ' --remote-control' : '';
 }
 
 /** Run a bare claude subcommand (e.g. `auth login`) in the configured terminal. */
@@ -126,7 +148,7 @@ async function launchSlash(slash: string): Promise<void> {
   const terminal = await getTerminal();
   if (!terminal) return;
   terminal.show(true);
-  terminal.sendText(`${claude} ${shellQuote(slash)}`);
+  terminal.sendText(`${claude}${rcFlag()} ${shellQuote(slash)}`);
 }
 
 function claudeBin(): string {

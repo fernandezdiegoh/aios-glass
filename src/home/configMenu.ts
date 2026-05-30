@@ -2,7 +2,8 @@ import * as vscode from 'vscode';
 import {
   MODEL_OPTIONS, MODE_OPTIONS, TERMINAL_OPTIONS,
   setGlobalModel, setMode, setTerminalMode,
-  currentModel, currentMode, currentTerminalMode, modelLabel, currentAccount
+  currentModel, currentMode, currentTerminalMode, modelLabel, currentAccount,
+  remoteControlOn, setRemoteControl
 } from './config';
 import { launchClaude } from '../rituals/runner';
 
@@ -14,6 +15,7 @@ export async function openConfigMenu(): Promise<void> {
       { label: '$(server) Model', description: modelLabel(currentModel()), id: 'model' },
       { label: '$(shield) Permission mode', description: currentMode(), id: 'mode' },
       { label: '$(terminal) Terminal mode', description: currentTerminalMode(), id: 'terminal' },
+      { label: '$(broadcast) Remote control', description: remoteControlOn() ? 'on' : 'off', id: 'remote' },
       { label: '$(account) Login', description: account, id: 'login' },
       { label: '$(sign-out) Logout', id: 'logout' },
       { label: '$(info) Auth status', id: 'status' }
@@ -43,6 +45,13 @@ export async function openConfigMenu(): Promise<void> {
         title: 'Terminal mode — where rituals/actions run'
       });
       if (m) await setTerminalMode(m);
+      return;
+    }
+    case 'remote': {
+      const choice = await vscode.window.showQuickPick(['on', 'off'], {
+        title: 'Remote control — append --remote-control to Glass launches'
+      });
+      if (choice) await setRemoteControl(choice === 'on');
       return;
     }
     case 'login': return launchClaude('auth login');

@@ -3,6 +3,7 @@ import { getMonthData, openDailyNote } from './calendar';
 import { operatorName } from './vault';
 import { launchAios } from '../rituals/runner';
 import { discoverAgents } from '../agents/agents';
+import { listRunningAgents } from '../agents/running';
 import { discoverSkills } from '../capabilities/capabilities';
 import { discoverCommands } from '../aios/commands';
 import { readCompanies, readCollabSpaces, readFrameworkStatus, checkForUpdates } from '../spaces/spaces';
@@ -42,9 +43,9 @@ export class HomePanel {
     this.panel.onDidDispose(() => this.dispose(), null, this.disposables);
   }
 
-  /** Re-read state and push it to the webview (e.g. after a config change). */
   refresh(): void {
     this.postState();
+    void this.refreshRunning();
   }
 
   private async onMessage(msg: any): Promise<void> {
@@ -53,8 +54,8 @@ export class HomePanel {
         const now = new Date();
         this.postState();
         this.post({ type: 'month', data: getMonthData(now.getFullYear(), now.getMonth() + 1) });
-        // async: check canonical for updates and push the result when it arrives
         void checkForUpdates().then((state) => this.post({ type: 'updateStatus', state }));
+        void this.refreshRunning();
         return;
       }
       case 'navMonth':
@@ -67,10 +68,17 @@ export class HomePanel {
         if (typeof msg.name === 'string') await launchAios(msg.name);
         return;
       case 'cmd':
-        // forward a registered command (keeps the panel thin — glass, not engine)
-        if (typeof msg.command === 'string') await vscode.commands.executeCommand(msg.command, ...(msg.args ?? []));
+        if (typeof msg.command === 'string') {
+          await vscode.commands.executeCommand(msg.command, ...(msg.args ?? []));
+          if (msg.command === 'aios.manageAgents') void this.refreshRunning();
+        }
         return;
     }
+  }
+
+  private async refreshRunning(): Promise<void> {
+    const running = await listRunningAgents();
+    this.post({ type: 'running', running: running.map((a) => ({ name: a.name, pid: a.pid })) });
   }
 
   private postState(): void {
@@ -109,7 +117,6 @@ export class HomePanel {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <style nonce="${nonce}">
-  /* Tokens mirror the-aios/site globals.css — deep black, single coral accent, Inter. */
   :root{
     --canvas:#0a0a0a; --surface-1:#111111; --surface-2:#181818; --surface-3:#1f1f1f;
     --line:#262626; --ink:#fafafa; --muted:#c4c4c4; --subtle:#707070;
@@ -119,17 +126,14 @@ export class HomePanel {
     --mono:"JetBrains Mono","SF Mono",Menlo,Monaco,Consolas,monospace;
   }
   *{box-sizing:border-box}
-  body{
-    margin:0; background:var(--canvas); color:var(--ink); font-family:var(--font);
-    padding:30px clamp(20px,5vw,56px); line-height:1.6;
-    -webkit-font-smoothing:antialiased; font-feature-settings:"cv11","ss01","ss03";
-  }
+  body{margin:0; background:var(--canvas); color:var(--ink); font-family:var(--font);
+    padding:30px clamp(20px,5vw,56px); line-height:1.6; -webkit-font-smoothing:antialiased; font-feature-settings:"cv11","ss01","ss03";}
   ::selection{background:var(--accent); color:var(--canvas)}
   header{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:28px}
   .brand{display:flex; align-items:center; gap:11px}
   .brand .mark{display:inline-flex}
   .brand .mark .o{stroke:var(--accent)} .brand .mark .i{fill:var(--accent)}
-  h1{font-family:var(--font); font-weight:700; font-size:clamp(1.5rem,2.4vw,2.1rem); letter-spacing:-.022em; line-height:1; margin:0}
+  h1{font-weight:700; font-size:clamp(1.5rem,2.4vw,2.1rem); letter-spacing:-.022em; line-height:1; margin:0}
   .headright{display:flex; align-items:center; gap:14px}
   .greet{color:var(--muted); font-size:14px}
   .cog{background:transparent; border:1px solid var(--line); color:var(--muted); border-radius:9px;
@@ -138,6 +142,7 @@ export class HomePanel {
   .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; align-items:start; grid-auto-flow:row dense}
   .card{background:var(--surface-1); border:1px solid var(--line); border-radius:16px; padding:18px}
   .card.cal{grid-row:span 2}
+  .card.hero{border-color:var(--accent-line)}
   .ctitle{font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.14em; color:var(--subtle);
     margin:0 0 14px; display:flex; align-items:center; gap:8px}
   .ctitle::before{content:""; width:6px;height:6px;border-radius:50%; background:var(--accent)}
@@ -148,25 +153,22 @@ export class HomePanel {
   .btn:hover{border-color:var(--accent-line); background:var(--surface-3)}
   .btn .k{color:var(--subtle); font-size:12px; margin-left:6px; font-family:var(--mono)}
   .btn .val{float:right; color:var(--accent); font-family:var(--mono); font-size:12px}
-  .add{background:transparent; border:1px dashed var(--line); color:var(--subtle); font-size:13px; padding:9px 14px}
-  .add:hover{border-color:var(--accent-line); color:var(--accent); background:transparent}
   .muted{color:var(--muted); font-size:13px; margin:8px 0 0}
   .badge{display:inline-block; font-size:11px; font-weight:600; padding:2px 9px; border-radius:999px; border:1px solid var(--line); color:var(--subtle)}
   .badge.ok{color:var(--ok); border-color:rgba(90,209,154,.4)}
   .badge.upd{color:var(--accent); border-color:var(--accent-line)}
+  .badge.live{color:var(--accent); border-color:var(--accent-line)}
   /* calendar */
   .calhead{display:flex; align-items:center; justify-content:space-between; margin-bottom:12px}
   .calhead .label{font-weight:600; font-size:1.0625rem; letter-spacing:-.01em}
-  .nav{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;
-    width:30px;height:30px;cursor:pointer;font-size:15px;line-height:1; transition:border-color .15s,color .15s}
+  .nav{background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:8px;width:30px;height:30px;cursor:pointer;font-size:15px;line-height:1; transition:border-color .15s,color .15s}
   .nav:hover{border-color:var(--accent-line);color:var(--accent)}
   table{width:100%; border-collapse:collapse}
   th{font-size:11px; font-weight:600; color:var(--subtle); padding:6px 0; text-transform:uppercase; letter-spacing:.06em}
   td{text-align:center; padding:1px}
-  .cell{position:relative; min-height:32px; display:flex; align-items:center; justify-content:center;
-    border-radius:8px; font-size:13px; color:var(--ink); cursor:pointer; border:1px solid transparent}
-  .cell.empty{cursor:default}
-  .cell.has:hover,.cell.day:hover{background:var(--surface-2); border-color:var(--line)}
+  .cell{position:relative; min-height:32px; display:flex; align-items:center; justify-content:center; border-radius:8px; font-size:13px; color:var(--ink); border:1px solid transparent}
+  .cell.has{cursor:pointer}
+  .cell.has:hover{background:var(--surface-2); border-color:var(--line)}
   .cell.today{border-color:var(--accent-line); background:var(--accent-glow)}
   .cell.day:not(.has) .num{color:var(--subtle); font-weight:400}
   .cell.day.has .num{color:var(--accent-soft); font-weight:500}
@@ -188,11 +190,12 @@ export class HomePanel {
   </header>
 
   <div class="grid">
-    <section class="card">
-      <p class="ctitle">Today</p>
-      <button class="btn" data-ritual="today">Plan my day <span class="k">/aios:today</span></button>
-      <button class="btn" data-ritual="close-day">Close the day <span class="k">/aios:close-day</span></button>
-      <button class="btn" data-ritual="close-session">Close session <span class="k">/aios:close-session</span></button>
+    <section class="card hero">
+      <p class="ctitle">Daily ritual loop</p>
+      <button class="btn" data-ritual="today">Plan my day <span class="k">/today</span></button>
+      <button class="btn" data-ritual="close-session">Close session <span class="k">/close-session</span></button>
+      <button class="btn" data-ritual="close-day">Close the day <span class="k">/close-day</span></button>
+      <p class="muted">Three commands carry the system — work → close-session → close-day → tomorrow it's smarter.</p>
     </section>
 
     <section class="card cal">
@@ -202,29 +205,27 @@ export class HomePanel {
         <span class="label" id="calLabel">—</span>
         <button class="nav" id="next" aria-label="Next month">›</button>
       </div>
-      <table>
-        <thead><tr id="dow"></tr></thead>
-        <tbody id="cal"></tbody>
-      </table>
-      <p class="muted">Coral = has a note. Click to read · ⌘/Ctrl-click to edit.</p>
+      <table><thead><tr id="dow"></tr></thead><tbody id="cal"></tbody></table>
+      <p class="muted">Click to read · ⌘/Ctrl-click to edit.</p>
     </section>
 
     <section class="card">
-      <p class="ctitle">Commands</p>
+      <p class="ctitle">Quick</p>
+      <button class="btn" id="spawnAgent">Spawn an agent <span class="val" id="vAgents">—</span></button>
+      <button class="btn" id="resume">Resume last session <span class="k">--continue</span></button>
       <button class="btn" id="cmdPicker">Run a command <span class="val" id="vCommands">—</span></button>
-      <p class="muted">Any <code>/aios:*</code> ritual — runs via native Claude.</p>
     </section>
 
     <section class="card">
       <p class="ctitle">Agents</p>
-      <button class="btn" id="spawnAgent">Spawn an agent <span class="val" id="vAgents">—</span></button>
-      <button class="btn add" data-create="agent">＋ New custom agent</button>
+      <button class="btn" id="manageAgents">Running <span class="val" id="vRunning">0</span></button>
+      <button class="btn" id="browseAgents">Browse all agents</button>
+      <p class="muted" id="runningList">no agents running</p>
     </section>
 
     <section class="card">
       <p class="ctitle">Skills</p>
       <button class="btn" id="skillsPicker">Browse skills <span class="val" id="vSkills">—</span></button>
-      <button class="btn add" data-create="skill">＋ New custom skill</button>
     </section>
 
     <section class="card">
@@ -237,7 +238,13 @@ export class HomePanel {
     <section class="card">
       <p class="ctitle">Status</p>
       <button class="btn" id="updateFramework">Update framework <span class="val" id="vFramework">—</span></button>
-      <p class="muted" id="frameworkLine"><span class="badge" id="updBadge">checking…</span></p>
+      <p class="muted"><span class="badge" id="updBadge">checking…</span></p>
+    </section>
+
+    <section class="card">
+      <p class="ctitle">Create</p>
+      <button class="btn" id="createCustom">Add a custom element <span class="k">builder</span></button>
+      <p class="muted">Agent · skill · plugin · command · template · hook · MCP — the AIOS builder scaffolds it under <code>custom/</code>.</p>
     </section>
 
     <section class="card">
@@ -255,26 +262,24 @@ export class HomePanel {
 
   document.querySelectorAll('[data-ritual]').forEach((b) =>
     b.addEventListener('click', () => vscode.postMessage({ type: 'ritual', name: b.getAttribute('data-ritual') })));
-  document.querySelectorAll('[data-create]').forEach((b) =>
-    b.addEventListener('click', () => run('aios.createCustom', b.getAttribute('data-create'))));
   document.querySelectorAll('[data-doc]').forEach((b) =>
     b.addEventListener('click', () => run('aios.openDoc', b.getAttribute('data-doc'))));
 
   document.getElementById('cog').addEventListener('click', () => run('aios.openConfigMenu'));
-  document.getElementById('cmdPicker').addEventListener('click', () => run('aios.runRitualPicker'));
   document.getElementById('spawnAgent').addEventListener('click', () => run('aios.spawnAgent'));
+  document.getElementById('resume').addEventListener('click', () => run('aios.resume'));
+  document.getElementById('cmdPicker').addEventListener('click', () => run('aios.runRitualPicker'));
+  document.getElementById('manageAgents').addEventListener('click', () => run('aios.manageAgents'));
+  document.getElementById('browseAgents').addEventListener('click', () => run('aios.agents.focus'));
   document.getElementById('skillsPicker').addEventListener('click', () => run('aios.skillsPicker'));
   document.getElementById('companyAction').addEventListener('click', () => run('aios.companyAction'));
   document.getElementById('collaborateAction').addEventListener('click', () => run('aios.collaborateAction'));
   document.getElementById('updateFramework').addEventListener('click', () => run('aios.updateFramework'));
+  document.getElementById('createCustom').addEventListener('click', () => run('aios.createCustom'));
 
   document.getElementById('prev').addEventListener('click', () => step(-1));
   document.getElementById('next').addEventListener('click', () => step(1));
-  function step(d){
-    let m = cur.month + d, y = cur.year;
-    if (m < 1){ m = 12; y--; } if (m > 12){ m = 1; y++; }
-    vscode.postMessage({ type: 'navMonth', year: y, month: m });
-  }
+  function step(d){ let m = cur.month + d, y = cur.year; if (m<1){m=12;y--;} if (m>12){m=1;y++;} vscode.postMessage({ type:'navMonth', year:y, month:m }); }
 
   window.addEventListener('message', (e) => {
     const msg = e.data;
@@ -288,16 +293,18 @@ export class HomePanel {
       document.getElementById('vCollab').textContent = cl.length + '';
       const names = co.map(x => x.name).concat(cl.map(x => x.name));
       if (names.length) document.getElementById('spacesList').textContent = names.join(' · ');
-      const fw = msg.framework;
-      if (fw){ document.getElementById('vFramework').textContent = fw.hash || '—'; }
+      if (msg.framework) document.getElementById('vFramework').textContent = msg.framework.hash || '—';
+    } else if (msg.type === 'running'){
+      const r = msg.running || [];
+      const v = document.getElementById('vRunning'); v.textContent = r.length + '';
+      v.className = r.length ? 'val' : 'k';
+      document.getElementById('runningList').textContent = r.length ? r.map(a => a.name).join(' · ') : 'no agents running';
     } else if (msg.type === 'updateStatus'){
       const b = document.getElementById('updBadge');
       if (msg.state === 'up-to-date'){ b.textContent = '✓ up to date'; b.className = 'badge ok'; }
       else if (msg.state === 'available'){ b.textContent = 'update available'; b.className = 'badge upd'; }
       else { b.textContent = 'status unknown'; b.className = 'badge'; }
-    } else if (msg.type === 'month'){
-      renderMonth(msg.data);
-    }
+    } else if (msg.type === 'month'){ renderMonth(msg.data); }
   });
 
   function renderMonth(data){
@@ -312,7 +319,8 @@ export class HomePanel {
         return '<td><div class="' + cls.join(' ') + '" data-date="' + c.date + '"><span class="num">' + c.day + '</span></div></td>';
       }).join('') + '</tr>'
     ).join('');
-    body.querySelectorAll('.cell.day').forEach((el) =>
+    // Only days that already have a note are clickable — no accidental note creation.
+    body.querySelectorAll('.cell.has').forEach((el) =>
       el.addEventListener('click', (ev) => vscode.postMessage({ type: 'openDay', date: el.getAttribute('data-date'), edit: ev.metaKey || ev.ctrlKey })));
   }
 
