@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
-import { runRitual, launchAios, runRitualPicker, launchResume, launchKill, revealAgentTerminal, launchPrimary, launchSpawn } from './rituals/runner';
+import { runRitual, launchAios, runRitualPicker, launchResume, launchKill, revealAgentTerminal, disposeAgentTerminal, launchPrimary, launchSpawn } from './rituals/runner';
 import { runFrequentTask, openFrequentMenu, initFrequentTasks } from './tasks/frequent';
 import { goWithAgents } from './tasks/goWithAgents';
 import { primaryName, contextDir, ContextKind } from './home/vault';
@@ -144,13 +144,13 @@ export function activate(context: vscode.ExtensionContext): void {
       const actions = [
         { label: '$(eye) Reveal terminal', id: 'reveal' },
         { label: '$(copy) Copy name', id: 'copy' },
-        ...(pick.agent.spawned ? [{ label: '$(trash) Kill (spawn-kill)', id: 'kill' }] : [])
+        { label: '$(trash) Close terminal', id: 'kill' }
       ];
       const action = await vscode.window.showQuickPick(actions, { title: pick.agent.name, placeHolder: 'Action' });
       if (!action) return;
       if (action.id === 'reveal') await revealAgentTerminal(pick.agent.name, pick.agent.pid);
       else if (action.id === 'copy') { await vscode.env.clipboard.writeText(pick.agent.name); void vscode.window.showInformationMessage(`Copied “${pick.agent.name}”.`); }
-      else if (action.id === 'kill') await launchKill(pick.agent.name);
+      else if (action.id === 'kill') await disposeAgentTerminal(pick.agent.name, pick.agent.pid);
     }),
 
     vscode.commands.registerCommand('aios.runRitual', (cmd: AiosCommand) => runRitual(cmd)),

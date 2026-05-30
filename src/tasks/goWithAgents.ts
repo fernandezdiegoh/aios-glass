@@ -48,7 +48,18 @@ function parseAgentSection(md: string): Suggestion[] {
   return out;
 }
 
-/** Read the latest daily note's agent suggestions and spawn the chosen one. */
+/** How many agent suggestions the latest daily note lists (for the Home badge). */
+export function countAgentSuggestions(): number {
+  const note = latestDailyNote();
+  if (!note) return 0;
+  try {
+    return parseAgentSection(fs.readFileSync(note, 'utf8')).length;
+  } catch {
+    return 0;
+  }
+}
+
+/** Read the latest daily note's agent suggestions and spawn the chosen ones. */
 export async function goWithAgents(): Promise<void> {
   const note = latestDailyNote();
   if (!note) { void vscode.window.showInformationMessage('AIOS Glass: no daily note found.'); return; }

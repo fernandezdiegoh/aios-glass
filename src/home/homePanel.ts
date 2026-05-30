@@ -1,11 +1,12 @@
 import * as vscode from 'vscode';
 import { getMonthData, openDailyNote } from './calendar';
 import { operatorName, primaryName, countNotes } from './vault';
-import { launchAios } from '../rituals/runner';
+import { launchAios, runInPrimarySession, runInActiveClaude } from '../rituals/runner';
 import { discoverAgents } from '../agents/agents';
 import { listRunningAgents } from '../agents/running';
 import { discoverSkills } from '../capabilities/capabilities';
 import { discoverCommands } from '../aios/commands';
+import { countAgentSuggestions } from '../tasks/goWithAgents';
 import { readCompanies, readCollabSpaces, readFrameworkStatus, checkForUpdates } from '../spaces/spaces';
 import { currentTerminalMode } from './config';
 
@@ -79,7 +80,13 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         if (typeof msg.date === 'string') await openDailyNote(msg.date, { forceEditor: !!msg.edit });
         return;
       case 'ritual':
-        if (typeof msg.name === 'string') await launchAios(msg.name);
+        if (typeof msg.name === 'string') {
+          // /today + /close-day belong to the primary session (buddai);
+          // /close-session must land in an existing live session, never a new one.
+          if (msg.name === 'today' || msg.name === 'close-day') await runInPrimarySession(`/aios:${msg.name}`);
+          else if (msg.name === 'close-session') await runInActiveClaude('/aios:close-session');
+          else await launchAios(msg.name);
+        }
         return;
       case 'cmd':
         if (typeof msg.command === 'string') {
@@ -109,7 +116,8 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       terminalMode: currentTerminalMode(),
       declared: countNotes('declared'),
       observed: countNotes('observed'),
-      projects: countNotes('projects')
+      projects: countNotes('projects'),
+      goAgents: countAgentSuggestions()
     });
   }
 
@@ -188,6 +196,10 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   .runitem .dot.error{background:#f5564a; box-shadow:0 0 0 2px color-mix(in srgb, #f5564a 24%, transparent)}
   .runitem .dot.unk{background:var(--subtle)}
   .btn.add{background:transparent; border:1px dashed var(--line); color:var(--subtle); font-size:13px; padding:9px 14px; margin-bottom:8px}
+  .btn.accent{border:1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); background:color-mix(in srgb, var(--accent) 12%, var(--surface-2))}
+  .btn.accent:hover{background:color-mix(in srgb, var(--accent) 20%, var(--surface-2))}
+  .btn.accent .val{color:var(--accent)}
+  .btn.dim{opacity:.5}
   .btn.add:hover{border-color:var(--accent-line); color:var(--accent); background:transparent}
   .launch{display:flex; gap:8px; margin-bottom:2px}
   .launch .btn{margin-bottom:0; width:auto}
@@ -269,13 +281,13 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <button class="btn" id="skillsPicker" title="Browse and load any registered skill">Load a skill <span class="val" id="vSkills">—</span></button>
         <button class="btn" id="cmdPicker" title="Browse and run any /aios: command">Run a command <span class="val" id="vCommands">—</span></button>
         <button class="btn" id="spawnWorker" title="Spawn a session you name (e.g. feat-checkout) — or leave the name blank for a random handle — with an optional task">Spawn a session <span class="k">name · task</span></button>
-        <button class="btn" id="goWithAgents" title="Spawn the agents your latest daily note suggests under “Agents can handle”">Go with agents <span class="k">from today's note</span></button>
+        <button class="btn accent" id="goWithAgents" title="Spawn the agents your latest daily note suggests under “Agents can handle” — one terminal each">🤖 Go with agents <span class="val" id="vGoAgents">—</span></button>
 
         <p class="ctitle">Agents running</p>
         <button class="btn" id="manageAgents">Running <span class="val" id="vRunning">0</span></button>
         <div class="runlist" id="runningList"></div>
 
-        <p class="ctitle">Spaces</p>
+        <p class="ctitle">Workspaces</p>
         <button class="btn" id="companyAction">Companies <span class="val" id="vCompanies">—</span></button>
         <button class="btn" id="collaborateAction">Collaboration <span class="val" id="vCollab">—</span></button>
         <button class="btn" id="browseProjects" title="Your active projects (from projects/_index)">Projects <span class="val" id="vProjects">—</span></button>
@@ -365,6 +377,9 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       document.getElementById('vProjects').textContent = (msg.projects || 0) + '';
       document.getElementById('vDeclared').textContent = (msg.declared || 0) + '';
       document.getElementById('vObserved').textContent = (msg.observed || 0) + '';
+      const ga = msg.goAgents || 0;
+      document.getElementById('vGoAgents').textContent = ga + '';
+      document.getElementById('goWithAgents').classList.toggle('dim', ga === 0);
     } else if (msg.type === 'running'){
       const r = msg.running || [];
       const v = document.getElementById('vRunning'); v.textContent = r.length + '';

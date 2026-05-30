@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { Agent, discoverAgents } from './agents';
+import { Agent, discoverAgents, iconForAgent } from './agents';
 import { launchSpawn, launchAios, revealAgentTerminal } from '../rituals/runner';
 import { listRunningAgents } from './running';
 
@@ -39,7 +39,7 @@ export async function spawnAgentFlow(preselected?: Agent): Promise<void> {
   });
   if (task === undefined) return; // cancelled
 
-  await launchAios('agent', agent.name + (task.trim() ? ` — ${task.trim()}` : ''));
+  await launchAios('agent', agent.name + (task.trim() ? ` — ${task.trim()}` : ''), { name: agent.name, icon: iconForAgent(agent), color: 'terminal.ansiCyan' });
 }
 
 const ADJ = ['amber', 'brisk', 'calm', 'dapper', 'eager', 'fleet', 'golden', 'hidden', 'jolly', 'keen', 'lucid', 'mellow', 'noble', 'quiet', 'rapid', 'sly', 'swift', 'vivid', 'witty', 'zesty'];

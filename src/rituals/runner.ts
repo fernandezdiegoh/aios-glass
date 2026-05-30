@@ -4,6 +4,7 @@ import * as path from 'path';
 import { execFile } from 'child_process';
 import { listRunningAgents } from '../agents/running';
 import { discoverAgents, iconForAgent } from '../agents/agents';
+import { primaryName } from '../home/vault';
 
 /**
  * The core "glass" mechanic: a click launches an existing AIOS command via
@@ -35,7 +36,7 @@ function frameworkRoot(): string | undefined {
  * brand palette lives in the Home webview (the status dots) while terminal
  * tabs get a recognizable-but-themed tint per action type.
  */
-interface TermStyle { name?: string; icon?: string; color?: string; }
+export interface TermStyle { name?: string; icon?: string; color?: string; }
 
 function newTerminal(style?: TermStyle): vscode.Terminal {
   return vscode.window.createTerminal({
@@ -54,13 +55,14 @@ function shellQuote(s: string): string {
   return `'${s.replace(/'/g, `'\\''`)}'`;
 }
 
-/** Resolve the target terminal for an in-session action (ask/active). */
-async function pickTarget(): Promise<{ terminal: vscode.Terminal; isNew: boolean } | undefined> {
+/** Resolve the target terminal for an in-session action (ask/active). `style`
+ *  names/icons a NEW terminal if one is created (existing terminals keep theirs). */
+async function pickTarget(style?: TermStyle): Promise<{ terminal: vscode.Terminal; isNew: boolean } | undefined> {
   const mode = vscode.workspace.getConfiguration('aiosGlass').get<string>('terminalMode', 'ask');
 
   if (mode === 'active') {
     const t = vscode.window.activeTerminal;
-    return t ? { terminal: t, isNew: false } : { terminal: newTerminal(), isNew: true };
+    return t ? { terminal: t, isNew: false } : { terminal: newTerminal(style), isNew: true };
   }
 
   // ask
@@ -70,9 +72,9 @@ async function pickTarget(): Promise<{ terminal: vscode.Terminal; isNew: boolean
     title: 'Run in…', placeHolder: 'Pick a terminal'
   });
   if (choice === undefined) return undefined;
-  if (choice === NEW) return { terminal: newTerminal(), isNew: true };
+  if (choice === NEW) return { terminal: newTerminal(style), isNew: true };
   const existing = vscode.window.terminals.find((t) => t.name === choice);
-  return existing ? { terminal: existing, isNew: false } : { terminal: newTerminal(), isNew: true };
+  return existing ? { terminal: existing, isNew: false } : { terminal: newTerminal(style), isNew: true };
 }
 
 /**
@@ -81,8 +83,8 @@ async function pickTarget(): Promise<{ terminal: vscode.Terminal; isNew: boolean
  * has a Claude session gets the bare `/slash` typed into it. We detect a live
  * Claude by scanning the terminal's shell process tree.
  */
-async function runInSession(slash: string): Promise<void> {
-  const target = await pickTarget();
+async function runInSession(slash: string, style?: TermStyle): Promise<void> {
+  const target = await pickTarget(style);
   if (!target) return;
   target.terminal.show(true);
   const hasClaude = target.isNew ? false : await terminalHasClaude(target.terminal);
@@ -149,12 +151,16 @@ export async function runRitual(command: AiosCommand): Promise<void> {
     if (arg === undefined) return;
     if (arg.trim()) slash += ` ${arg.trim()}`;
   }
-  await runInSession(slash);
+  await runInSession(slash, { name: `/aios:${command.name}`, icon: 'play', color: 'terminal.ansiBlue' });
 }
 
-/** Launch /aios:<name> directly (no arg prompt) — used by Home cards. */
-export async function launchAios(name: string, args?: string): Promise<void> {
-  await runInSession(`/aios:${name}${args ? ` ${args}` : ''}`);
+/** Launch /aios:<name> directly (no arg prompt) — used by Home cards. A NEW
+ *  terminal is named for the command unless the caller overrides `style`. */
+export async function launchAios(name: string, args?: string, style?: TermStyle): Promise<void> {
+  await runInSession(
+    `/aios:${name}${args ? ` ${args}` : ''}`,
+    style ?? { name: `/aios:${name}`, icon: 'play', color: 'terminal.ansiBlue' }
+  );
 }
 
 /**
@@ -162,8 +168,55 @@ export async function launchAios(name: string, args?: string): Promise<void> {
  * `/slash`) because slash-skill resolution only happens in the interactive
  * REPL, not from a CLI initial-prompt arg — NL works in both cases.
  */
-export async function launchSkill(name: string, context?: string): Promise<void> {
-  await runInSession(`Use the ${name} skill.${context && context.trim() ? ' ' + context.trim() : ''}`);
+export async function launchSkill(name: string, context?: string, style?: TermStyle): Promise<void> {
+  await runInSession(
+    `Use the ${name} skill.${context && context.trim() ? ' ' + context.trim() : ''}`,
+    style ?? { name: `skill · ${name}`, icon: 'sparkle', color: 'terminal.ansiBlue' }
+  );
+}
+
+/**
+ * Run a slash in the PRIMARY session (e.g. /today, /close-day belong to buddai).
+ * Targets the primary's terminal if it's live here; otherwise falls back to the
+ * normal Terminal-Control routing (which can start a fresh session).
+ */
+export async function runInPrimarySession(slash: string): Promise<void> {
+  const name = primaryName();
+  if (name) {
+    const live = (await listRunningAgents()).find((a) => a.name === name);
+    if (live) {
+      const t = await findAgentTerminal(name, live.pid);
+      if (t) { t.show(true); t.sendText(slash); return; }
+    }
+  }
+  await runInSession(slash, { name: slash, icon: 'play', color: 'terminal.ansiBlue' });
+}
+
+/**
+ * Run a slash ONLY in an existing live-Claude session — never a new terminal.
+ * Used by /close-session: you can't close a session that isn't running. Prefers
+ * the active terminal; disambiguates if several Claude sessions are live.
+ */
+export async function runInActiveClaude(slash: string): Promise<void> {
+  const active = vscode.window.activeTerminal;
+  if (active && (await terminalHasClaude(active))) { active.show(true); active.sendText(slash); return; }
+
+  const claudeTerms: vscode.Terminal[] = [];
+  for (const t of vscode.window.terminals) {
+    if (await terminalHasClaude(t)) claudeTerms.push(t);
+  }
+  if (claudeTerms.length === 1) { claudeTerms[0].show(true); claudeTerms[0].sendText(slash); return; }
+  if (claudeTerms.length > 1) {
+    const pick = await vscode.window.showQuickPick(
+      claudeTerms.map((t) => ({ label: t.name, t })),
+      { title: 'Close which session?', placeHolder: 'Pick the Claude session to close' }
+    );
+    if (!pick) return;
+    pick.t.show(true);
+    pick.t.sendText(slash);
+    return;
+  }
+  void vscode.window.showInformationMessage('AIOS Glass: no live Claude session to close. Open or focus the session you want to close, then try again.');
 }
 
 /** Quick-pick across all commands, then run the chosen one. */
@@ -234,7 +287,7 @@ function getPpidMap(): Promise<Map<number, number>> {
  * the agent's claude PID. (Renaming a tab doesn't update VS Code's
  * `terminal.name`, so name-matching misses spawned workers.)
  */
-export async function revealAgentTerminal(name: string, pid?: number): Promise<void> {
+async function findAgentTerminal(name: string, pid?: number): Promise<vscode.Terminal | undefined> {
   if (pid) {
     const ppidOf = await getPpidMap();
     const ancestors = new Set<number>([pid]);
@@ -247,19 +300,29 @@ export async function revealAgentTerminal(name: string, pid?: number): Promise<v
     }
     for (const t of vscode.window.terminals) {
       const sp = await t.processId;
-      if (sp && ancestors.has(sp)) {
-        t.show(false);
-        return;
-      }
+      if (sp && ancestors.has(sp)) return t;
     }
   }
   // Fallback: name match in this window.
-  const byName = vscode.window.terminals.find((t) => t.name === name || t.name.includes(name));
-  if (byName) {
-    byName.show(false);
-    return;
-  }
+  return vscode.window.terminals.find((t) => t.name === name || t.name.includes(name));
+}
+
+export async function revealAgentTerminal(name: string, pid?: number): Promise<void> {
+  const t = await findAgentTerminal(name, pid);
+  if (t) { t.show(false); return; }
   void vscode.window.showInformationMessage(`AIOS Glass: "${name}" isn't a terminal in this window — it may be running in another window.`);
+}
+
+/**
+ * Close a running session's terminal — like clicking the IDE terminal's trash.
+ * Disposing the terminal SIGHUPs the shell + its children (claude + respawn
+ * loop), so it stops cleanly. Falls back to `spawn-kill` only when the session
+ * isn't an integrated terminal in this window (e.g. another window / machine).
+ */
+export async function disposeAgentTerminal(name: string, pid?: number): Promise<void> {
+  const t = await findAgentTerminal(name, pid);
+  if (t) { t.dispose(); return; }
+  runNew(`spawn-kill ${name}`, { name: `kill ${name}`, icon: 'trash', color: 'terminal.ansiRed' });
 }
 
 /** Launch native Claude with a natural-language prompt — fresh terminal. */

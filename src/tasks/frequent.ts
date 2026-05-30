@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { launchAios, launchSkill } from '../rituals/runner';
-import { discoverAgents } from '../agents/agents';
+import { discoverAgents, iconForAgent } from '../agents/agents';
 import { discoverCommands } from '../aios/commands';
 import { discoverSkills } from '../capabilities/capabilities';
 
@@ -80,7 +80,10 @@ async function runTask(t: FreqTask): Promise<void> {
   // first assignment. Only "Spawn a session" always opens a new terminal.
   if (t.kind === 'command') await launchAios(t.target, s);
   else if (t.kind === 'skill') await launchSkill(t.target, s);
-  else await launchAios('agent', t.target + (s ? ` — ${s}` : ''));
+  else {
+    const a = discoverAgents().find((x) => x.name === t.target);
+    await launchAios('agent', t.target + (s ? ` — ${s}` : ''), { name: t.target, icon: iconForAgent(a ?? { name: t.target }), color: 'terminal.ansiCyan' });
+  }
 }
 
 type MenuItem = vscode.QuickPickItem & { task?: FreqTask; add?: boolean };
