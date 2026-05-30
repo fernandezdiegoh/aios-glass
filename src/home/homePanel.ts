@@ -161,10 +161,12 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   .btn .val{float:right; color:var(--accent); font-family:var(--mono); font-size:12px}
   .btn.add{background:transparent; border:1px dashed var(--line); color:var(--subtle); font-size:13px; padding:9px 14px; margin-bottom:8px}
   .btn.add:hover{border-color:var(--accent-line); color:var(--accent); background:transparent}
-  .launch{display:flex; flex-direction:column; gap:8px; margin-bottom:2px}
+  .launch{display:flex; gap:8px; margin-bottom:2px}
+  .launch .btn{margin-bottom:0; width:auto}
+  .launch .primary{flex:1}
   .btn.primary{background:var(--accent); color:#0a0a0a; border-color:var(--accent); font-weight:700; text-align:center; padding:14px}
   .btn.primary:hover{background:var(--accent-soft); border-color:var(--accent-soft)}
-  .btn.ghost{text-align:center}
+  .btn.ghost{text-align:center; color:var(--muted)}
   .muted{color:var(--muted); font-size:13px; margin:8px 0 0}
   .badge{display:inline-block; font-size:11px; font-weight:600; padding:2px 9px; border-radius:999px; border:1px solid var(--line); color:var(--subtle)}
   .badge.ok{color:var(--ok); border-color:rgba(90,209,154,.4)}
@@ -198,9 +200,6 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       <button class="cog" id="help" title="Cheatsheet">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.8 2.8 0 0 1 5.4 1c0 1.9-2.6 2.2-2.6 3.8"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"/></svg>
       </button>
-      <button class="cog" id="cog" title="Config">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96a.5.5 0 0 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
-      </button>
     </div>
   </header>
 
@@ -208,7 +207,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     <div class="col">
       <div class="launch">
         <button class="btn primary" id="launchPrimary">▶ Launch <span id="vPrimary">aios</span></button>
-        <button class="btn ghost" id="resume">Resume a session <span class="k">--resume</span></button>
+        <button class="btn ghost" id="resume">Resume</button>
       </div>
 
       <section class="card hero">
@@ -250,17 +249,6 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
 
     <div class="col minor">
       <section class="card">
-        <p class="ctitle">Create</p>
-        <button class="btn add" data-create="agent">＋ New agent</button>
-        <button class="btn add" data-create="skill">＋ New skill</button>
-        <button class="btn add" data-create="plugin">＋ New plugin</button>
-        <button class="btn add" data-create="template">＋ New template</button>
-        <button class="btn add" data-create="hook">＋ New hook</button>
-        <button class="btn add" data-create="mcp">＋ New MCP</button>
-        <p class="muted">Scaffolds under <code>*/custom/</code>.</p>
-      </section>
-
-      <section class="card">
         <p class="ctitle">Personalizations</p>
         <button class="btn" data-doc="intent">INTENT.md <span class="k">Autonomy levels</span></button>
         <button class="btn" data-doc="user">USER.md <span class="k">Personalizations</span></button>
@@ -287,7 +275,6 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     b.addEventListener('click', () => run('aios.createCustom', b.getAttribute('data-create'))));
 
   document.getElementById('launchPrimary').addEventListener('click', () => run('aios.launchPrimary'));
-  document.getElementById('cog').addEventListener('click', () => run('aios.openConfigMenu'));
   document.getElementById('help').addEventListener('click', () => run('aios.openDoc', 'cheatsheet'));
   document.getElementById('spawnWorker').addEventListener('click', () => run('aios.spawnWorker'));
   document.getElementById('terminalMode').addEventListener('click', () => run('aios.terminalMode'));
