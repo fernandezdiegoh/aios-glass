@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import * as fs from 'fs';
 import * as path from 'path';
 import { vaultRoot } from '../home/vault';
-import { launchSpawn } from '../rituals/runner';
+import { launchAios } from '../rituals/runner';
 
 interface Suggestion { task: string; agents: string[]; raw: string; }
 
@@ -75,9 +75,10 @@ export async function goWithAgents(): Promise<void> {
 
   let agent = pick.s.agents[0];
   if (pick.s.agents.length > 1) {
-    const chosen = await vscode.window.showQuickPick(pick.s.agents, { title: 'Which agent?', placeHolder: 'Pick the agent to spawn' });
+    const chosen = await vscode.window.showQuickPick(pick.s.agents, { title: 'Which agent?', placeHolder: 'Pick the agent' });
     if (!chosen) return;
     agent = chosen;
   }
-  await launchSpawn(agent, pick.s.task);
+  // Wear the agent's hat in-session (Terminal Control), task as first assignment.
+  await launchAios('agent', agent + (pick.s.task ? ` — ${pick.s.task}` : ''));
 }

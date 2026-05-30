@@ -1,12 +1,13 @@
 import * as vscode from 'vscode';
 import { Agent, discoverAgents } from './agents';
-import { launchSpawn, revealAgentTerminal } from '../rituals/runner';
+import { launchSpawn, launchAios, revealAgentTerminal } from '../rituals/runner';
 import { listRunningAgents } from './running';
 
 /**
- * The spawn flow: pick an agent (unless preselected) → enter an optional task
- * → launch the `spawn` wrapper. Triggered from the Agents tree (preselected)
- * or the Home "Spawn agent" card (picker).
+ * "Launch an agent": pick an agent (unless preselected) → optional task → wear
+ * its hat IN-SESSION via /aios:agent, honoring Terminal Control like "Load a
+ * skill" (active+Claude → sent in; active-no-Claude / new → launch claude).
+ * No spawn — that's what "Spawn a session" is for.
  */
 export async function spawnAgentFlow(preselected?: Agent): Promise<void> {
   let agent = preselected;
@@ -24,21 +25,21 @@ export async function spawnAgentFlow(preselected?: Agent): Promise<void> {
         detail: a.description,
         agent: a
       })),
-      { title: 'Spawn an AIOS agent', placeHolder: 'Pick an agent', matchOnDescription: true, matchOnDetail: true }
+      { title: 'Launch an agent (wear its hat)', placeHolder: 'Pick an agent', matchOnDescription: true, matchOnDetail: true }
     );
     if (!pick) return;
     agent = pick.agent;
   }
 
   const task = await vscode.window.showInputBox({
-    title: `spawn ${agent.name}`,
-    prompt: 'Task for this agent (optional — leave blank to start it idle)',
+    title: `Wear the ${agent.name} hat`,
+    prompt: 'Task (optional — becomes the hat\'s first assignment)',
     placeHolder: agent.description || 'e.g. Review the Q1 financials',
     ignoreFocusOut: true
   });
   if (task === undefined) return; // cancelled
 
-  await launchSpawn(agent.name, task);
+  await launchAios('agent', agent.name + (task.trim() ? ` — ${task.trim()}` : ''));
 }
 
 const ADJ = ['amber', 'brisk', 'calm', 'dapper', 'eager', 'fleet', 'golden', 'hidden', 'jolly', 'keen', 'lucid', 'mellow', 'noble', 'quiet', 'rapid', 'sly', 'swift', 'vivid', 'witty', 'zesty'];
