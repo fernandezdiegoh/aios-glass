@@ -3,6 +3,7 @@ import { AiosCommand, discoverCommands, expandHome, resolveCommandsDir } from '.
 import * as path from 'path';
 import { execFile } from 'child_process';
 import { listRunningAgents } from '../agents/running';
+import { discoverAgents, iconForAgent } from '../agents/agents';
 
 /**
  * The core "glass" mechanic: a click launches an existing AIOS command via
@@ -179,11 +180,13 @@ export async function runRitualPicker(): Promise<void> {
 
 /** Spawn a named worker via the spawn wrapper (always a fresh terminal). */
 export async function launchSpawn(name: string, task?: string): Promise<void> {
-  const isBuilder = name === 'aios-builder';
-  runNew(
-    `spawn ${name}${task && task.trim() ? ` ${shellQuote(task.trim())}` : ''}`,
-    { name, icon: isBuilder ? 'tools' : 'robot', color: isBuilder ? 'terminal.ansiYellow' : 'terminal.ansiCyan' }
-  );
+  // Icon comes from the agent's own context (declared frontmatter `icon:`, else
+  // inferred from its name/group/description) — so `lawyer` gets ⚖, `accountant`
+  // a graph, etc. Builder keeps a distinct amber tab.
+  const agent = discoverAgents().find((a) => a.name === name);
+  const icon = iconForAgent(agent ?? { name });
+  const color = name === 'aios-builder' ? 'terminal.ansiYellow' : 'terminal.ansiCyan';
+  runNew(`spawn ${name}${task && task.trim() ? ` ${shellQuote(task.trim())}` : ''}`, { name, icon, color });
 }
 
 /**

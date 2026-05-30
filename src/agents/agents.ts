@@ -13,7 +13,46 @@ export interface Agent {
   description: string;
   /** display group derived from the containing folder (bundle / company / custom) */
   group: string;
+  /** codicon id declared in the agent's frontmatter `icon:` (if any) */
+  icon?: string;
   filePath: string;
+}
+
+/**
+ * Resolve a codicon id for an agent — most-specific wins:
+ *   1. the agent's declared `icon:` frontmatter (the agent owns its identity),
+ *   2. inferred from its name / group / description (keyword scan of context),
+ *   3. fallback 'robot'.
+ * Returns a plain codicon id; callers wrap it in vscode.ThemeIcon.
+ */
+const ICON_RULES: ReadonlyArray<[RegExp, string]> = [
+  [/legal|lawyer|\blaw\b|contract|complian|\bnda\b/i, 'law'],
+  [/account|financ|invoic|\btax\b|bookkee|cash|billing/i, 'graph'],
+  [/secur|threat|vuln|stride/i, 'shield'],
+  [/aios-builder|scaffold|\bmeta\b/i, 'tools'],
+  [/\bbug\b|triage/i, 'bug'],
+  [/review|code|document|engineer|cofounder|\bship\b|product/i, 'code'],
+  [/research|market|analyst|company|deep.?dive/i, 'search'],
+  [/consult|strateg|advis|framework/i, 'briefcase'],
+  [/email|mail|outreach|reply/i, 'mail'],
+  [/content|writ|post|blog|article|substack/i, 'edit'],
+  [/deck|present|slide|design|brand/i, 'symbol-color'],
+  [/meeting|brief|prep|agenda/i, 'calendar'],
+  [/report|status|board.?update/i, 'output'],
+  [/lead|prospect|sales|\bcrm\b|monitor/i, 'megaphone'],
+  [/study|learn|chapter|\bbook\b/i, 'mortar-board'],
+  [/journal|reflect|prompt/i, 'note'],
+  [/growth|companion|vent/i, 'heart'],
+  [/crisis|emergency|urgent/i, 'flame'],
+  [/decision|dilemma|weigh/i, 'list-tree'],
+  [/onboard|orient|getting.?started|guide/i, 'compass'],
+];
+
+export function iconForAgent(a: { name?: string; group?: string; description?: string; icon?: string }): string {
+  if (a.icon && a.icon.trim()) return a.icon.trim();
+  const hay = `${a.name ?? ''} ${a.group ?? ''} ${a.description ?? ''}`;
+  for (const [re, icon] of ICON_RULES) if (re.test(hay)) return icon;
+  return 'robot';
 }
 
 export function agentsRoot(): string | undefined {
@@ -69,7 +108,7 @@ export function discoverAgents(): Agent[] {
     const dirName = path.basename(path.dirname(rel)) || 'agents';
     const group = groupLabel(dirName === 'agents' ? 'general' : dirName);
     const name = fm.name || base.replace(/\.md$/, '');
-    agents.push({ name, description: fm.description ?? '', group, filePath });
+    agents.push({ name, description: fm.description ?? '', group, icon: fm.icon, filePath });
   }
 
   return agents.sort((a, b) => a.group.localeCompare(b.group) || a.name.localeCompare(b.name));

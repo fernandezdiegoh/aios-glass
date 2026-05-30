@@ -117,6 +117,8 @@ interface Frontmatter {
   name?: string;
   description?: string;
   argumentHint?: string;
+  /** Optional codicon id an element can declare to style its terminal/UI. */
+  icon?: string;
   tags: string[];
 }
 
@@ -152,6 +154,7 @@ export function parseFrontmatter(content: string): Frontmatter {
     const value = stripQuotes(kv[2].trim());
     if (key === 'name') fm.name = value;
     else if (key === 'description') fm.description = value;
+    else if (key === 'icon') fm.icon = value;
     else if (key === 'argument-hint') fm.argumentHint = value;
     else if (key === 'tags' && value) {
       // inline list form: tags: [a, b]
