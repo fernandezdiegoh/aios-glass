@@ -168,6 +168,8 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   .runitem .dot{width:7px; height:7px; border-radius:50%; flex:0 0 auto; background:var(--subtle)}
   .runitem .dot.busy{background:#f5a623; box-shadow:0 0 0 2px color-mix(in srgb, #f5a623 22%, transparent)}
   .runitem .dot.idle{background:#3ec77a}
+  .runitem .dot.input{background:#4aa3ff; box-shadow:0 0 0 2px color-mix(in srgb, #4aa3ff 24%, transparent)}
+  .runitem .dot.error{background:#f5564a; box-shadow:0 0 0 2px color-mix(in srgb, #f5564a 24%, transparent)}
   .runitem .dot.unk{background:var(--subtle)}
   .btn.add{background:transparent; border:1px dashed var(--line); color:var(--subtle); font-size:13px; padding:9px 14px; margin-bottom:8px}
   .btn.add:hover{border-color:var(--accent-line); color:var(--accent); background:transparent}
@@ -340,11 +342,9 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       const list = document.getElementById('runningList');
       if (list){
         list.innerHTML = r.map((a) => {
-          const st = (a.status || '').toLowerCase();
-          const cls = st === 'busy' ? 'busy' : (st === 'idle' ? 'idle' : 'unk');
+          const s = statusInfo(a.status);
           const nm = (a.name || '(unnamed)').replace(/</g,'&lt;');
-          const lab = st ? (' · ' + st) : '';
-          return '<div class="runitem"><span class="dot ' + cls + '"></span>' + nm + '<span class="k">' + lab + '</span></div>';
+          return '<div class="runitem" title="' + s.title + '"><span class="dot ' + s.cls + '"></span>' + nm + '<span class="k"> · ' + s.label + '</span></div>';
         }).join('');
       }
     } else if (msg.type === 'updateStatus'){
@@ -358,6 +358,19 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       else { b.innerHTML = DASH; b.className = 'hbadge'; b.title = 'Status unknown' + fw; }
     } else if (msg.type === 'month'){ renderMonth(msg.data); }
   });
+
+  // Map a session's registry status → {dot color class, friendly label, tooltip}.
+  // Claude currently emits only 'busy' / 'idle'; the input/error buckets are
+  // forward-compatible — they light up only IF Claude ever reports such a status.
+  function statusInfo(raw){
+    const st = (raw||'').toLowerCase();
+    if (st === 'idle' || st === 'ready') return { cls:'idle',  label:'ready',       title:'Idle — ready / waiting for you' };
+    if (st === 'busy' || st === 'working' || st === 'running') return { cls:'busy', label:'working', title:'Busy — actively working' };
+    if (/wait|input|prompt|\bask\b|attention|approv|permission|block/.test(st)) return { cls:'input', label:'needs input', title:'Waiting on you — reveal it' };
+    if (/error|fail|crash/.test(st)) return { cls:'error', label: st, title:'Error — reveal it' };
+    if (!st) return { cls:'unk', label:'unknown', title:'Status unknown' };
+    return { cls:'unk', label: st, title: st };
+  }
 
   function renderMonth(data){
     cur = { year: data.year, month: data.month };

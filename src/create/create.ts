@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { launchPrompt } from '../rituals/runner';
+import { launchSpawn } from '../rituals/runner';
 
 export type CreateKind = 'agent' | 'skill' | 'plugin' | 'template' | 'hook' | 'mcp';
 
@@ -45,11 +45,12 @@ const SPECS: Record<CreateKind, KindSpec> = {
 export const CREATE_KINDS: CreateKind[] = ['agent', 'skill', 'plugin', 'template', 'hook', 'mcp'];
 
 /**
- * Launch the AIOS builder for a new custom element. Rather than a one-shot
- * scaffold, this starts an interactive native-Claude session prompted to act
- * as a builder: interview for purpose/context/repos, pull the right
- * best-practices (skill-creator, templates, conventions), then scaffold a
- * compliant element under the matching custom/ location.
+ * Spawn the `aios-builder` agent for a new custom element. The agent owns the
+ * whole flow — interview (brainstorming when fuzzy), read the convention for
+ * the kind, scaffold under the matching custom/ location, and REGISTER it
+ * (e.g. runs skills/setup.sh for new skills) so it actually loads. We just
+ * hand it the kind + the operator's seed idea; we don't reimplement the
+ * builder prompt here (glass, not engine).
  */
 export async function createCustom(kind: CreateKind): Promise<void> {
   const spec = SPECS[kind];
@@ -61,12 +62,6 @@ export async function createCustom(kind: CreateKind): Promise<void> {
   });
   if (seed === undefined) return; // cancelled
 
-  const prompt =
-    `You are the AIOS builder. Help me create a new custom ${spec.label} for my AIOS. ` +
-    `First, interview me: ask for its purpose, the context/repos involved, and any reference material — do not write files yet. ` +
-    `Then pull the relevant best practices and scaffolding: ${spec.guidance} ` +
-    `Scaffold a fully compliant ${spec.label} at ${spec.path} and confirm the plan with me before writing.` +
-    (seed.trim() ? ` Here's the starting idea: ${seed.trim()}` : '');
-
-  await launchPrompt(prompt);
+  const task = `Create a new custom ${kind}${seed.trim() ? `: ${seed.trim()}` : ''}.`;
+  await launchSpawn('aios-builder', task);
 }
