@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { getMonthData, openDailyNote } from './calendar';
-import { operatorName, primaryName, countNotes } from './vault';
+import * as path from 'path';
+import { operatorName, primaryName, countNotes, vaultRoot } from './vault';
 import { launchAios, runInPrimarySession, runInActiveClaude } from '../rituals/runner';
 import { discoverAgents } from '../agents/agents';
 import { listRunningAgents } from '../agents/running';
@@ -48,6 +49,20 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     });
     webviewView.onDidDispose(() => stopPolling());
     startPolling();
+
+    // Refresh state (incl. the Go-with-agents count) when a daily note changes —
+    // so editing/generating today's note updates the count without a manual poke.
+    const v = vaultRoot();
+    if (v) {
+      const watcher = vscode.workspace.createFileSystemWatcher(
+        new vscode.RelativePattern(vscode.Uri.file(path.join(v, '01 - calendar')), '**/*.md')
+      );
+      const onNote = () => this.postState();
+      watcher.onDidChange(onNote);
+      watcher.onDidCreate(onNote);
+      watcher.onDidDelete(onNote);
+      webviewView.onDidDispose(() => watcher.dispose());
+    }
   }
 
   refresh(): void {
@@ -177,6 +192,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     margin:0 0 14px; display:flex; align-items:center; gap:8px}
   .ctitle:not(:first-child){margin-top:22px}
   .ctitle::before{content:""; width:6px;height:6px;border-radius:50%; background:var(--accent)}
+  .ctitle .sub{text-transform:none; letter-spacing:0; font-weight:400; font-size:.78rem; color:var(--muted); font-style:italic}
   .btn{display:block; width:100%; text-align:left; background:var(--surface-2); color:var(--ink);
     border:1px solid var(--line); border-radius:10px; padding:12px 14px; font-size:14px; cursor:pointer;
     transition:border-color .15s, background .15s; margin-bottom:10px; font-family:var(--font)}
@@ -254,7 +270,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     <div class="headright">
       <button class="hbadge" id="updBadge" title="Checking framework status…"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg></button>
       <button class="cog" id="density" title="Toggle compact view (tighter spacing, more in view)">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0 0 18 1.6 1.6 0 0 0 1.5-2.3 1.6 1.6 0 0 1 1.4-2.4H17a4 4 0 0 0 4-4c0-4.4-4-7.3-9-7.3Z"/><circle cx="7.6" cy="11.6" r="1" fill="currentColor" stroke="none"/><circle cx="11" cy="7.9" r="1" fill="currentColor" stroke="none"/><circle cx="15.2" cy="9" r="1" fill="currentColor" stroke="none"/></svg>
       </button>
       <button class="cog" id="onboard" title="New here? Get oriented with the AIOS guide">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4v1.6"/><circle cx="12" cy="2.7" r="0.7" fill="currentColor" stroke="none"/><rect x="4.5" y="5.5" width="15" height="12" rx="3.2"/><circle cx="9.2" cy="11.2" r="1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="11.2" r="1" fill="currentColor" stroke="none"/><path d="M9.4 14.2a3 3 0 0 0 5.2 0"/></svg>
@@ -273,11 +289,10 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       </div>
 
       <section class="card hero">
-        <p class="ctitle">Daily ritual loop</p>
+        <p class="ctitle">Daily Ritual <span class="sub">discipline compounds</span></p>
         <button class="btn" data-ritual="today">Plan my day <span class="k">/today</span></button>
         <button class="btn" data-ritual="close-session">Close session <span class="k">/close-session</span></button>
         <button class="btn" data-ritual="close-day">Close the day <span class="k">/close-day</span></button>
-        <p class="muted">Discipline equals, returns.</p>
       </section>
 
       <section class="card">
