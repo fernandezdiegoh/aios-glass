@@ -76,7 +76,7 @@
       {
         "command": "aios.openHome",
         "title": "AIOS: Open Home",
-        "icon": "$(home)"
+        "icon": { "light": "media/aios-color.svg", "dark": "media/aios-color.svg" }
       },
       {
         "command": "aios.openWalkthrough",
@@ -158,6 +158,12 @@
       }
     ],
     "menus": {
+      "editor/title": [
+        {
+          "command": "aios.openHome",
+          "group": "navigation"
+        }
+      ],
       "view/title": [
         {
           "command": "aios.openHome",
