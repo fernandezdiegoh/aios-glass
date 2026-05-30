@@ -92,6 +92,10 @@
         "title": "AIOS: Run a Command"
       },
       {
+        "command": "aios.openSource",
+        "title": "AIOS: Open Source of Preview"
+      },
+      {
         "command": "aios.skillsPicker",
         "title": "AIOS: Browse Skills"
       },

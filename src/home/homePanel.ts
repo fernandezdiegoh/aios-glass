@@ -135,8 +135,9 @@ export class HomePanel {
   .cog{background:transparent; border:1px solid var(--line); color:var(--muted); border-radius:9px;
     width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:border-color .15s,color .15s}
   .cog:hover{border-color:var(--accent-line); color:var(--accent)}
-  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; align-items:start}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; align-items:start; grid-auto-flow:row dense}
   .card{background:var(--surface-1); border:1px solid var(--line); border-radius:16px; padding:18px}
+  .card.cal{grid-row:span 2}
   .ctitle{font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.14em; color:var(--subtle);
     margin:0 0 14px; display:flex; align-items:center; gap:8px}
   .ctitle::before{content:""; width:6px;height:6px;border-radius:50%; background:var(--accent)}
@@ -181,7 +182,7 @@ export class HomePanel {
     <div class="headright">
       <span class="greet" id="greet"></span>
       <button class="cog" id="cog" title="Config">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3.1"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.2 5.2l1.8 1.8M17 17l1.8 1.8M18.8 5.2 17 7M7 17l-1.8 1.8"/></svg>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96a.5.5 0 0 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
       </button>
     </div>
   </header>
@@ -194,7 +195,7 @@ export class HomePanel {
       <button class="btn" data-ritual="close-session">Close session <span class="k">/aios:close-session</span></button>
     </section>
 
-    <section class="card">
+    <section class="card cal">
       <p class="ctitle">Calendar</p>
       <div class="calhead">
         <button class="nav" id="prev" aria-label="Previous month">‹</button>
@@ -238,6 +239,13 @@ export class HomePanel {
       <button class="btn" id="updateFramework">Update framework <span class="val" id="vFramework">—</span></button>
       <p class="muted" id="frameworkLine"><span class="badge" id="updBadge">checking…</span></p>
     </section>
+
+    <section class="card">
+      <p class="ctitle">Context</p>
+      <button class="btn" data-doc="cheatsheet">Cheatsheet <span class="k">CHEATSHEET.md</span></button>
+      <button class="btn" data-doc="intent">Intent &amp; autonomy <span class="k">INTENT.md</span></button>
+      <button class="btn" data-doc="user">Your config <span class="k">USER.md</span></button>
+    </section>
   </div>
 
 <script nonce="${nonce}">
@@ -249,6 +257,8 @@ export class HomePanel {
     b.addEventListener('click', () => vscode.postMessage({ type: 'ritual', name: b.getAttribute('data-ritual') })));
   document.querySelectorAll('[data-create]').forEach((b) =>
     b.addEventListener('click', () => run('aios.createCustom', b.getAttribute('data-create'))));
+  document.querySelectorAll('[data-doc]').forEach((b) =>
+    b.addEventListener('click', () => run('aios.openDoc', b.getAttribute('data-doc'))));
 
   document.getElementById('cog').addEventListener('click', () => run('aios.openConfigMenu'));
   document.getElementById('cmdPicker').addEventListener('click', () => run('aios.runRitualPicker'));

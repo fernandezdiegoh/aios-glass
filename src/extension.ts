@@ -14,6 +14,17 @@ import { launchAios, runRitualPicker } from './rituals/runner';
 import { skillsPicker } from './capabilities/capabilities';
 import { openConfigMenu } from './home/configMenu';
 import { createCustom, CreateKind } from './create/create';
+import { frameworkRoot } from './home/vault';
+import * as path from 'path';
+import * as fs from 'fs';
+
+const DOC_FILES: Record<string, string> = {
+  cheatsheet: 'CHEATSHEET.md',
+  intent: 'INTENT.md',
+  user: 'USER.md',
+  tools: 'TOOLS.md',
+  readme: 'README.md'
+};
 
 export function activate(context: vscode.ExtensionContext): void {
   const rituals = new RitualsProvider();
@@ -42,6 +53,18 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('aios.updateFramework', () => launchAios('update')),
 
     vscode.commands.registerCommand('aios.openConfigMenu', () => openConfigMenu()),
+    vscode.commands.registerCommand('aios.openDoc', async (key: string) => {
+      const root = frameworkRoot();
+      const file = DOC_FILES[key];
+      if (!root || !file) return;
+      const p = path.join(root, file);
+      if (!fs.existsSync(p)) {
+        void vscode.window.showWarningMessage(`AIOS Glass: ${file} not found at the framework root.`);
+        return;
+      }
+      await vscode.commands.executeCommand('markdown.showPreview', vscode.Uri.file(p));
+    }),
+    vscode.commands.registerCommand('aios.openSource', () => vscode.commands.executeCommand('markdown.showSource')),
     vscode.commands.registerCommand('aios.runRitualPicker', () => runRitualPicker()),
     vscode.commands.registerCommand('aios.skillsPicker', () => skillsPicker()),
     vscode.commands.registerCommand('aios.createCustom', async (kind?: CreateKind) => {
