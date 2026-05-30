@@ -10,44 +10,30 @@ import { readCompanies, readCollabSpaces, readFrameworkStatus, checkForUpdates }
 import { currentTerminalMode } from './config';
 
 /**
- * The AIOS Home dashboard — a branded webview panel (editor tab) that is the
- * product's front door. Cards surface and trigger existing AIOS mechanisms;
- * the panel owns no AIOS logic of its own (glass, not engine).
+ * The AIOS Home dashboard — a branded webview VIEW that docks in a sidebar.
+ * Drag it to the secondary side bar to sit to the right of your editor +
+ * terminal (no tab, persistent). Glass, not engine: cards surface and trigger
+ * existing AIOS mechanisms; the view owns no AIOS logic of its own.
  */
-export class HomePanel {
-  public static current: HomePanel | undefined;
-  private static readonly viewType = 'aios.home';
+export class HomeViewProvider implements vscode.WebviewViewProvider {
+  public static readonly viewId = 'aios.home';
+  public static current: HomeViewProvider | undefined;
 
-  private readonly panel: vscode.WebviewPanel;
-  private disposables: vscode.Disposable[] = [];
+  private view?: vscode.WebviewView;
 
-  static createOrShow(extensionUri: vscode.Uri): void {
-    // Reveal the existing panel rather than spawning a duplicate.
-    if (HomePanel.current) {
-      HomePanel.current.panel.reveal(vscode.ViewColumn.Active);
-      return;
-    }
-    // Always open in the active editor group — deterministic, so every entry
-    // point (editor title-bar icon, sidebar buttons, command palette) behaves
-    // identically.
-    const panel = vscode.window.createWebviewPanel(
-      HomePanel.viewType,
-      'AIOS Glass',
-      vscode.ViewColumn.Active,
-      { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [extensionUri] }
-    );
-    panel.iconPath = vscode.Uri.joinPath(extensionUri, 'media', 'aios.svg');
-    HomePanel.current = new HomePanel(panel);
+  constructor(private readonly extensionUri: vscode.Uri) {
+    HomeViewProvider.current = this;
   }
 
-  private constructor(panel: vscode.WebviewPanel) {
-    this.panel = panel;
-    this.panel.webview.html = this.html(this.panel.webview);
-    this.panel.webview.onDidReceiveMessage((msg) => this.onMessage(msg), null, this.disposables);
-    this.panel.onDidDispose(() => this.dispose(), null, this.disposables);
+  resolveWebviewView(webviewView: vscode.WebviewView): void {
+    this.view = webviewView;
+    webviewView.webview.options = { enableScripts: true, localResourceRoots: [this.extensionUri] };
+    webviewView.webview.html = this.html(webviewView.webview);
+    webviewView.webview.onDidReceiveMessage((msg) => this.onMessage(msg));
   }
 
   refresh(): void {
+    if (!this.view) return;
     this.postState();
     void this.refreshRunning();
   }
@@ -100,13 +86,7 @@ export class HomePanel {
   }
 
   private post(message: unknown): void {
-    void this.panel.webview.postMessage(message);
-  }
-
-  private dispose(): void {
-    HomePanel.current = undefined;
-    this.panel.dispose();
-    while (this.disposables.length) this.disposables.pop()?.dispose();
+    void this.view?.webview.postMessage(message);
   }
 
   private html(webview: vscode.Webview): string {

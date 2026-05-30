@@ -1,24 +1,18 @@
 import * as vscode from 'vscode';
-import { RitualsProvider } from './rituals/ritualsProvider';
-import { runRitual } from './rituals/runner';
+import * as path from 'path';
+import * as fs from 'fs';
+import { runRitual, launchAios, runRitualPicker, launchResume, launchKill } from './rituals/runner';
 import { AiosCommand, resolveCommandsDir } from './aios/commands';
-import { HomePanel } from './home/homePanel';
-import { AgentsProvider } from './agents/agentsProvider';
+import { HomeViewProvider } from './home/homePanel';
 import { spawnAgentFlow, spawnWorker } from './agents/spawn';
 import { Agent } from './agents/agents';
-import { CapabilitiesProvider } from './capabilities/capabilitiesProvider';
-import { Capability } from './capabilities/capabilities';
-import { SpacesProvider } from './spaces/spacesProvider';
+import { Capability, skillsPicker } from './capabilities/capabilities';
 import { companyAction, collaborateAction } from './spaces/spacesActions';
-import { launchAios, runRitualPicker, launchResume, launchKill } from './rituals/runner';
-import { skillsPicker } from './capabilities/capabilities';
 import { openConfigMenu } from './home/configMenu';
 import { TERMINAL_OPTIONS, setTerminalMode } from './home/config';
 import { createCustom, CreateKind, CREATE_KINDS } from './create/create';
 import { listRunningAgents } from './agents/running';
 import { frameworkRoot } from './home/vault';
-import * as path from 'path';
-import * as fs from 'fs';
 
 const DOC_FILES: Record<string, string> = {
   cheatsheet: 'CHEATSHEET.md',
@@ -29,26 +23,19 @@ const DOC_FILES: Record<string, string> = {
 };
 
 export function activate(context: vscode.ExtensionContext): void {
-  const rituals = new RitualsProvider();
-  const agents = new AgentsProvider();
-  const capabilities = new CapabilitiesProvider();
-  const spaces = new SpacesProvider();
+  const home = new HomeViewProvider(context.extensionUri);
 
   context.subscriptions.push(
-    vscode.window.registerTreeDataProvider('aios.rituals', rituals),
-    vscode.window.registerTreeDataProvider('aios.agents', agents),
-    vscode.window.registerTreeDataProvider('aios.capabilities', capabilities),
-    vscode.window.registerTreeDataProvider('aios.spaces', spaces),
+    vscode.window.registerWebviewViewProvider(HomeViewProvider.viewId, home, {
+      webviewOptions: { retainContextWhenHidden: true }
+    }),
 
-    vscode.commands.registerCommand('aios.openHome', () => HomePanel.createOrShow(context.extensionUri)),
+    // Focus the docked Home view (works from the editor title-bar icon, the
+    // view title bar, and the command palette — all identical).
+    vscode.commands.registerCommand('aios.openHome', () => vscode.commands.executeCommand('aios.home.focus')),
 
     vscode.commands.registerCommand('aios.openWalkthrough', () =>
       vscode.commands.executeCommand('workbench.action.openWalkthrough', 'the-aios.aios-glass#aios.gettingStarted', false)),
-
-    vscode.commands.registerCommand('aios.refreshRituals', () => rituals.refresh()),
-    vscode.commands.registerCommand('aios.refreshAgents', () => agents.refresh()),
-    vscode.commands.registerCommand('aios.refreshCapabilities', () => capabilities.refresh()),
-    vscode.commands.registerCommand('aios.refreshSpaces', () => spaces.refresh()),
 
     vscode.commands.registerCommand('aios.companyAction', (name?: string) => companyAction(name)),
     vscode.commands.registerCommand('aios.collaborateAction', () => collaborateAction()),
@@ -57,7 +44,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('aios.openConfigMenu', () => openConfigMenu()),
     vscode.commands.registerCommand('aios.terminalMode', async () => {
       const pick = await vscode.window.showQuickPick(TERMINAL_OPTIONS, { title: 'Terminal control', placeHolder: 'ask · active' });
-      if (pick) { await setTerminalMode(pick); HomePanel.current?.refresh(); }
+      if (pick) { await setTerminalMode(pick); HomeViewProvider.current?.refresh(); }
     }),
     vscode.commands.registerCommand('aios.openDoc', async (key: string, edit?: boolean) => {
       const root = frameworkRoot();
@@ -134,19 +121,13 @@ export function activate(context: vscode.ExtensionContext): void {
       await vscode.workspace
         .getConfiguration('aiosGlass')
         .update('frameworkPath', value, vscode.ConfigurationTarget.Global);
-      rituals.refresh();
+      HomeViewProvider.current?.refresh();
     }),
 
-    // Reload the tree whenever the framework path changes.
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration('aiosGlass.frameworkPath')) { rituals.refresh(); agents.refresh(); capabilities.refresh(); spaces.refresh(); }
+      if (e.affectsConfiguration('aiosGlass.frameworkPath')) HomeViewProvider.current?.refresh();
     })
   );
-
-  rituals.refresh();
-  agents.refresh();
-  capabilities.refresh();
-  spaces.refresh();
 
   // First-run: open the Getting Started walkthrough once.
   if (!context.globalState.get('aios.walkthroughShown')) {

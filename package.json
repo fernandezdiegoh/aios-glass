@@ -45,24 +45,9 @@
     "views": {
       "aios-glass": [
         {
-          "id": "aios.rituals",
-          "name": "Rituals",
-          "icon": "media/aios.svg"
-        },
-        {
-          "id": "aios.agents",
-          "name": "Agents",
-          "icon": "media/aios.svg"
-        },
-        {
-          "id": "aios.capabilities",
-          "name": "Capabilities",
-          "icon": "media/aios.svg"
-        },
-        {
-          "id": "aios.spaces",
-          "name": "Spaces",
-          "icon": "media/aios.svg"
+          "id": "aios.home",
+          "name": "AIOS Glass",
+          "type": "webview"
         }
       ]
     },
@@ -166,53 +151,13 @@
       ],
       "view/title": [
         {
-          "command": "aios.openHome",
-          "when": "view == aios.rituals",
-          "group": "navigation@1"
-        },
-        {
-          "command": "aios.refreshRituals",
-          "when": "view == aios.rituals",
-          "group": "navigation@2"
-        },
-        {
-          "command": "aios.openHome",
-          "when": "view == aios.agents",
-          "group": "navigation@1"
-        },
-        {
           "command": "aios.createCustom",
-          "when": "view == aios.agents",
-          "group": "navigation@2"
-        },
-        {
-          "command": "aios.refreshAgents",
-          "when": "view == aios.agents",
-          "group": "navigation@3"
-        },
-        {
-          "command": "aios.openHome",
-          "when": "view == aios.capabilities",
+          "when": "view == aios.home",
           "group": "navigation@1"
         },
         {
-          "command": "aios.createCustom",
-          "when": "view == aios.capabilities",
-          "group": "navigation@2"
-        },
-        {
-          "command": "aios.refreshCapabilities",
-          "when": "view == aios.capabilities",
-          "group": "navigation@3"
-        },
-        {
-          "command": "aios.openHome",
-          "when": "view == aios.spaces",
-          "group": "navigation@1"
-        },
-        {
-          "command": "aios.refreshSpaces",
-          "when": "view == aios.spaces",
+          "command": "aios.openConfigMenu",
+          "when": "view == aios.home",
           "group": "navigation@2"
         }
       ]
