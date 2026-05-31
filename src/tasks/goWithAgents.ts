@@ -39,6 +39,7 @@ function parseAgentSection(md: string): Suggestion[] {
     if (/^##\s+.*Agents can handle/i.test(line)) { inSection = true; continue; }
     if (inSection && /^##\s/.test(line)) break;
     if (!inSection) continue;
+    if (/^\s*[-*]\s*\[[xX]\]/.test(line)) continue; // skip done/checked suggestions
     const agents = [...line.matchAll(/\[\[([^\]|]+?)(?:\|[^\]]+)?\]\]/g)].map((m) => m[1].trim());
     if (!agents.length) continue;
     const bold = line.match(/\*\*(.+?)\*\*/);

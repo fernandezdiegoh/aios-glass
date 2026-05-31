@@ -39,7 +39,7 @@ export const FREQUENT_TASKS: FreqTask[] = [
   {
     id: 'bio-event', label: 'Bio for an event', kind: 'prompt',
     hint: 'Draft an event bio from your AIOS context (you pick declared / observed / both)',
-    prompt: "Which event + audience? (e.g. 'EO Boston keynote — founders')",
+    prompt: "Which event + audience? (e.g. 'a conference keynote — founder audience')",
     target: "Write a speaker/attendee bio for the event + audience I name below. First ask me whether to draw on my DECLARED context, my OBSERVED context, or BOTH, then read the matching files under `vault/00 - notes/context/declared/` and/or `vault/00 - notes/context/observed/`. Tailor tone and length to that audience. Give me a short (~50 words) and a medium (~120 words) version inline, ready to copy. — Event + audience:"
   },
   {
@@ -57,6 +57,29 @@ export const FREQUENT_TASKS: FreqTask[] = [
     hint: 'Summarize your identity (observed context) tailored to a specific audience',
     prompt: "Which audience? (e.g. 'a new enterprise client', 'an investor', 'my team')",
     target: "Describe who I am for the audience I name below, drawing on my OBSERVED context (what Claude has actually learned about me — profile.md, patterns.md, growth.md, business.md), not just what I've declared. Read those files first. Be specific and honest, and frame it for what THIS audience cares about. Keep it tight. — Audience:"
+  },
+  {
+    id: 'elevator-pitch', label: 'Elevator pitch about me', kind: 'prompt',
+    hint: 'A punchy one-liner + short version for a given context',
+    prompt: "For what context? (e.g. 'a cold intro', 'a panel', 'a pitch meeting')",
+    target: "Write a tight elevator pitch about me for the context below — one punchy sentence plus an optional 2-3 sentence version. First ask whether to use my DECLARED context, OBSERVED context, or BOTH; read the matching files under `vault/00 - notes/context/`. Specific and confident, not generic. — Context:"
+  },
+  {
+    id: 'whats-changed', label: "What's changed about me lately", kind: 'prompt',
+    hint: 'Your evolution from observed context, over a period',
+    prompt: "Over what period? (e.g. 'this quarter', 'the last month')",
+    target: "Summarize what's genuinely changed or evolved about me over the period below, drawing on my OBSERVED context — growth.md, session-insights.md, patterns.md, profile.md (read those first). Surface the real deltas: new patterns, shifts, what got reinforced, what I started avoiding — with the evidence/dates. Honest and growth-minded. — Period:"
+  },
+  {
+    id: 'podcast-intro', label: 'Intro for a podcast / interview', kind: 'prompt',
+    hint: 'A conversational, spoken-style self-intro from your context',
+    prompt: "Which show + angle? (e.g. 'a startups podcast, founder-journey angle')",
+    target: "Draft a conversational, spoken-style intro of me for the show/angle below — something a host could read or I could say aloud. First ask whether to use my DECLARED, OBSERVED, or BOTH context; read the matching files. Natural and warm, not a résumé. Give a ~20-second and a ~40-second version. — Show + angle:"
+  },
+  {
+    id: 'values', label: 'My values & non-negotiables', kind: 'prompt',
+    hint: 'A reference card distilled from your context',
+    target: "Distill my core values and non-negotiables into a tight reference card. Read BOTH my declared context (about_me, working_style, role-expectations) and observed context (profile, patterns, growth) under `vault/00 - notes/context/`. Separate clearly: values (what I care about) vs non-negotiables (lines I won't cross), and cite where each comes from. Keep it scannable."
   },
 ];
 

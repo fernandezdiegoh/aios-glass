@@ -116,7 +116,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         return;
       case 'ritual':
         if (typeof msg.name === 'string') {
-          // /today + /close-day belong to the primary session (buddai);
+          // /today + /close-day belong to the primary session;
           // /close-session must land in an existing live session, never a new one.
           if (msg.name === 'today' || msg.name === 'close-day') await runInPrimarySession(`/aios:${msg.name}`);
           else if (msg.name === 'close-session') await runInActiveClaude('/aios:close-session');
@@ -288,7 +288,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   .runitem .dot.input{background:#4aa3ff; box-shadow:0 0 0 2px color-mix(in srgb, #4aa3ff 24%, transparent)}
   .runitem .dot.error{background:#f5564a; box-shadow:0 0 0 2px color-mix(in srgb, #f5564a 24%, transparent)}
   .runitem .dot.unk{background:var(--subtle)}
-  .btn.add{background:transparent; border:1px dashed var(--line); color:var(--subtle); font-size:13px; padding:9px 14px; margin-bottom:8px}
+  .btn.add{background:transparent; border:1px dashed var(--line); color:var(--subtle); font-size:13px; padding:9px 14px; margin-top:8px; margin-bottom:8px}
   .btn.accent{border:1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); background:color-mix(in srgb, var(--accent) 12%, var(--surface-2))}
   .btn.accent:hover{background:color-mix(in srgb, var(--accent) 20%, var(--surface-2))}
   .btn.accent .val{color:var(--accent)}
@@ -355,6 +355,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <button class="btn" data-ritual="today">Plan my day <span class="k">/today</span></button>
         <button class="btn" data-ritual="close-session">Close session <span class="k">/close-session</span></button>
         <button class="btn" data-ritual="close-day">Close the day <span class="k">/close-day</span></button>
+        <button class="btn accent" id="goWithAgents" title="Spawn the agents your latest daily note suggests under “Agents can handle” — one terminal each">🤖 Go with agents <span class="val" id="vGoAgents">—</span></button>
       </section>
 
       <section class="card">
@@ -379,7 +380,6 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <button class="btn" id="cmdPicker" title="Browse and run any /aios: command">Run a command <span class="val" id="vCommands">—</span></button>
         <button class="btn" id="ingestQuick" title="Turn one or more sources (URLs, files, transcripts) into structured vault context">Ingest content <span class="k">one or more sources</span></button>
         <button class="btn" id="spawnWorker" title="Spawn a session you name (e.g. feat-checkout) — or leave the name blank for a random handle — with an optional task">Spawn a session <span class="k">name · task</span></button>
-        <button class="btn accent" id="goWithAgents" title="Spawn the agents your latest daily note suggests under “Agents can handle” — one terminal each">🤖 Go with agents <span class="val" id="vGoAgents">—</span></button>
       </section>
 
       <section class="card">

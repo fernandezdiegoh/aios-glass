@@ -197,7 +197,7 @@ export async function launchSkill(name: string, context?: string, style?: TermSt
 }
 
 /**
- * Run a slash in the PRIMARY session (e.g. /today, /close-day belong to buddai).
+ * Run a slash in the PRIMARY session (/today, /close-day belong to it).
  * Targets the primary's terminal if it's live here; otherwise falls back to the
  * normal Terminal-Control routing (which can start a fresh session).
  */
@@ -265,7 +265,7 @@ export async function launchSpawn(name: string, task?: string): Promise<void> {
 
 /**
  * Launch the primary session: if it's already running, focus it; otherwise run
- * the named wrapper (e.g. `buddai`) in a fresh terminal to begin everything.
+ * the named primary wrapper in a fresh terminal to begin everything.
  */
 export async function launchPrimary(name: string): Promise<void> {
   const running = await listRunningAgents();

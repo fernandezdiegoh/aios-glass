@@ -85,7 +85,7 @@ export function anthropicAccounts(): string[] {
     if (/^##\s+Anthropic accounts/i.test(line)) { inSection = true; continue; }
     if (inSection && /^##\s/.test(line)) break;
     if (!inSection) continue;
-    const m = line.match(/^\s*\d+\.\s*`([^`]+)`/); // "1. `j@sovra.io` — primary…"
+    const m = line.match(/^\s*\d+\.\s*`([^`]+)`/); // "1. `you@example.com` — primary…"
     if (m) out.push(m[1].trim());
   }
   return out;

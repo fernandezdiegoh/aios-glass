@@ -39,7 +39,7 @@ export async function runReports(): Promise<void> {
   if (type.id === 'status') return launchAios('agent', `report-drafter — Status report (period: ${period})`, style);
 
   // custom
-  const desc = await vscode.window.showInputBox({ title: 'Custom report', prompt: 'What should the report cover?', placeHolder: 'e.g. "what shipped + what\'s blocked across Sovra"', ignoreFocusOut: true });
+  const desc = await vscode.window.showInputBox({ title: 'Custom report', prompt: 'What should the report cover?', placeHolder: 'e.g. "what shipped + what\'s blocked this week"', ignoreFocusOut: true });
   if (!desc?.trim()) return;
   return launchAios('agent', `report-drafter — ${desc.trim()} (period: ${period})`, style);
 }

@@ -87,8 +87,8 @@ export function discoverMcps(): Capability[] {
     if (!isDir(full)) continue;
     if (entry.endsWith('-mcp')) {
       pushMcp(full, 'Bundled');
-    } else if (entry === 'custom' || entry === 'sovra' || entry === 'chuycepeda') {
-      // namespaced MCP folders
+    } else {
+      // any other directory = a namespace folder (custom/ or a company namespace)
       for (const child of fs.readdirSync(full)) {
         const cf = path.join(full, child);
         if (isDir(cf)) pushMcp(cf, titleCase(entry));
