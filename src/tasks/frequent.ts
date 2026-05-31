@@ -34,9 +34,34 @@ export const FREQUENT_TASKS: FreqTask[] = [
   { id: 'clarity',     label: 'Get clarity',         kind: 'agent',   target: 'decision-journaler',  hint: 'Think a decision through with the decision-journaler',        prompt: 'What are you trying to decide or get clear on?' },
   { id: 'ingest',      label: 'Ingest something',    kind: 'command', target: 'ingest',              hint: 'Turn a URL / file / transcript into structured vault context (/aios:ingest)', prompt: 'What to ingest? (URL, file path, or topic — blank to be guided)' },
   { id: 'infographic', label: 'Make an infographic', kind: 'skill',   target: 'infographic-builder', hint: 'Turn a doc or an /ingest reflection into a shareable infographic',           prompt: 'From what? (a doc, an /ingest reflection, or a topic — blank to be guided)' },
+
+  // ── "About me" — context-driven self-representation (reads declared / observed) ──
+  {
+    id: 'bio-event', label: 'Bio for an event', kind: 'prompt',
+    hint: 'Draft an event bio from your AIOS context (you pick declared / observed / both)',
+    prompt: "Which event + audience? (e.g. 'EO Boston keynote — founders')",
+    target: "Write a speaker/attendee bio for the event + audience I name below. First ask me whether to draw on my DECLARED context, my OBSERVED context, or BOTH, then read the matching files under `vault/00 - notes/context/declared/` and/or `vault/00 - notes/context/observed/`. Tailor tone and length to that audience. Give me a short (~50 words) and a medium (~120 words) version inline, ready to copy. — Event + audience:"
+  },
+  {
+    id: 'infographic-me', label: 'Infographic about me', kind: 'prompt',
+    hint: 'A one-page visual of who you are, from your context (declared / observed / both)',
+    target: "Build an infographic about me. First ask whether to use my DECLARED context, my OBSERVED context, or BOTH; read the matching files under `vault/00 - notes/context/declared/` and/or `observed/`. Then use the infographic-builder skill to produce a clean one-page visual — who I am, what I do, how I work, what I value. Save it to `vault/03 - export/infographics/`."
+  },
+  {
+    id: 'infographic-become', label: 'Who I have become', kind: 'prompt',
+    hint: 'Contrast declared vs observed — your growth story, visualized',
+    target: "Build an infographic contrasting who I SAY I am (declared context) with who I've SHOWN I am (observed context) — the gap and the growth. Read both `vault/00 - notes/context/declared/` and `vault/00 - notes/context/observed/` (especially growth.md, patterns.md, profile.md). Surface the meaningful deltas — what's reinforced, what's shifted, what's emerging — and use the infographic-builder skill to render a 'declared → observed' before/after one-pager. Honest, not flattering. Save to `vault/03 - export/infographics/`."
+  },
+  {
+    id: 'who-for-audience', label: 'Who I am, for an audience', kind: 'prompt',
+    hint: 'Summarize your identity (observed context) tailored to a specific audience',
+    prompt: "Which audience? (e.g. 'a new enterprise client', 'an investor', 'my team')",
+    target: "Describe who I am for the audience I name below, drawing on my OBSERVED context (what Claude has actually learned about me — profile.md, patterns.md, growth.md, business.md), not just what I've declared. Read those files first. Be specific and honest, and frame it for what THIS audience cares about. Keep it tight. — Audience:"
+  },
 ];
 
 const STORE_KEY = 'aios.frequentTasks.v1';
+const STORE_REMOVED = 'aios.frequentTasks.removed.v1';
 let store: vscode.Memento | undefined;
 
 function slug(s: string): string {
@@ -49,14 +74,29 @@ export function initFrequentTasks(ctx: vscode.ExtensionContext): void {
 }
 
 function getTasks(): FreqTask[] {
-  // `undefined` = never edited → seed with the built-ins. An empty array means
-  // the operator deliberately removed everything (don't resurrect defaults).
+  // The operator's list (custom + kept defaults), then APPEND any built-in
+  // default that's new (not in their list) and that they haven't removed — so
+  // pre-bundled tasks we ship later show up without clobbering customizations.
   const saved = store?.get<FreqTask[]>(STORE_KEY);
-  return saved === undefined ? [...FREQUENT_TASKS] : saved;
+  const removed = new Set(store?.get<string[]>(STORE_REMOVED) || []);
+  const base = saved === undefined ? [] : [...saved];
+  const have = new Set(base.map((t) => t.id));
+  for (const def of FREQUENT_TASKS) {
+    if (!have.has(def.id) && !removed.has(def.id)) base.push(def);
+  }
+  return base;
 }
 
 async function saveTasks(list: FreqTask[]): Promise<void> {
   await store?.update(STORE_KEY, list);
+}
+
+/** Record a removed default so the merge in getTasks() won't re-add it. */
+async function markRemoved(id: string): Promise<void> {
+  if (!FREQUENT_TASKS.some((d) => d.id === id)) return; // only defaults need this
+  const removed = new Set(store?.get<string[]>(STORE_REMOVED) || []);
+  removed.add(id);
+  await store?.update(STORE_REMOVED, Array.from(removed));
 }
 
 /** Launch a task by id (looked up in the live, possibly-customized list). */
@@ -114,6 +154,7 @@ export async function openFrequentMenu(): Promise<void> {
     const t = e.item.task;
     if (!t) return;
     await saveTasks(getTasks().filter((x) => x.id !== t.id));
+    await markRemoved(t.id); // a removed default stays removed (won't re-merge)
     refresh();
   });
 

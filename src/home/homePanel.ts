@@ -387,6 +387,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <button class="btn" id="toggleRunning" title="Show / hide your live Claude sessions"><span id="runCaret">▾</span> Running <span class="val" id="vRunning">0</span></button>
         <div class="runlist" id="runningList"></div>
         <p class="muted" id="runHint">Click a session to reveal · trash to kill.</p>
+        <button class="btn add" id="spawnSessionBtn" title="Spawn a session — name it (or blank for a random handle), optional task">＋ New session</button>
       </section>
 
       <section class="card">
@@ -509,6 +510,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     document.getElementById('runCaret').textContent = runOpen ? '▾' : '▸';
   }
   document.getElementById('toggleRunning').addEventListener('click', () => { runOpen = !runOpen; applyRunOpen(); });
+  document.getElementById('spawnSessionBtn').addEventListener('click', () => run('aios.spawnWorker'));
   document.getElementById('quotaWarn').addEventListener('click', () => { const to = document.getElementById('quotaWarn').getAttribute('data-to'); if (to) run('aios.swapTo', to); });
   document.getElementById('browseAgents').addEventListener('click', () => run('aios.spawnAgent'));
   document.getElementById('skillsPicker').addEventListener('click', () => run('aios.skillsPicker'));
