@@ -140,7 +140,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     // updates ~per statusline turn). The swap is offered only with 2+ accounts.
     // TESTING: QUOTA_SWAP_ALWAYS forces the button visible to tune the UX —
     // flip to false to gate it on ≥95% (the real behavior).
-    const QUOTA_SWAP_ALWAYS = true;
+    const QUOTA_SWAP_ALWAYS = false; // gated: swap button shows at 5h≥95% / 7d≥99%
     const rl = rateLimit();
     const multi = anthropicAccounts().length > 1;
     // 5h is the binding constraint; 7d only escalates at the extreme (≥99).
@@ -333,6 +333,9 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     </div>
     <div class="headright">
       <button class="hbadge" id="updBadge" title="Checking framework status…"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg></button>
+      <button class="cog" id="graph" title="Open the vault graph">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6.5" r="2.1"/><circle cx="18" cy="8.5" r="2.1"/><circle cx="9.5" cy="18" r="2.1"/><path d="M7.7 7.5 16.1 8.7M7.4 8.4 8.9 15.9M11 17 16.4 10"/></svg>
+      </button>
       <button class="cog" id="density" title="Toggle compact view (tighter spacing, more in view)">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0 0 18 1.6 1.6 0 0 0 1.5-2.3 1.6 1.6 0 0 1 1.4-2.4H17a4 4 0 0 0 4-4c0-4.4-4-7.3-9-7.3Z"/><circle cx="7.6" cy="11.6" r="1" fill="currentColor" stroke="none"/><circle cx="11" cy="7.9" r="1" fill="currentColor" stroke="none"/><circle cx="15.2" cy="9" r="1" fill="currentColor" stroke="none"/></svg>
       </button>
@@ -476,6 +479,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
 
   document.getElementById('frequentMenu').addEventListener('click', () => run('aios.frequentMenu'));
   document.getElementById('ingestQuick').addEventListener('click', () => run('aios.ingest'));
+  document.getElementById('graph').addEventListener('click', () => run('aios.showGraph'));
   document.getElementById('onboard').addEventListener('click', () => run('aios.onboarding'));
   document.getElementById('closeNudge').addEventListener('click', () => vscode.postMessage({ type: 'ritual', name: 'close-day' }));
   document.getElementById('learnList').addEventListener('click', (ev) => {

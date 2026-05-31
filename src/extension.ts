@@ -116,6 +116,9 @@ export function activate(context: vscode.ExtensionContext): void {
     // Friendly onboarding companion — spawn the onboarding-aios guide agent.
     vscode.commands.registerCommand('aios.onboarding', () => launchSpawn('onboarding-aios')),
 
+    // Open the vault graph (Foam) from the header.
+    vscode.commands.registerCommand('aios.showGraph', () => vscode.commands.executeCommand('foam-vscode.show-graph')),
+
     // One-click account swap (from the quota nudge in Sessions Running).
     vscode.commands.registerCommand('aios.swapTo', (email?: string) => {
       if (typeof email === 'string' && email) return launchAccountSwap(email);

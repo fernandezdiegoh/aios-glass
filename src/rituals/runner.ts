@@ -351,9 +351,10 @@ export async function launchPrompt(text: string): Promise<void> {
   runNew(`${claudeBin()} ${shellQuote(text)}`, { name: 'AIOS', icon: 'aios-mark' });
 }
 
-/** Run a bare claude subcommand (e.g. `auth login`) in a fresh terminal. */
+/** Run a bare claude subcommand (e.g. `auth login`) in a fresh, named terminal. */
 export async function launchClaude(subcommand: string): Promise<void> {
-  runNew(`${claudeBin()} ${subcommand}`);
+  const tag = subcommand.split(/\s+/)[0] || 'claude'; // e.g. "auth"
+  runNew(`${claudeBin()} ${subcommand}`, { name: tag, icon: 'account', color: 'terminal.ansiWhite' });
 }
 
 /**

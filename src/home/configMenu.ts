@@ -62,9 +62,9 @@ export async function openConfigMenu(): Promise<void> {
       if (choice) await setRemoteControl(choice === 'on');
       return;
     }
-    case 'goal': return launchInSession('/goal');
-    case 'fewerperms': return launchInSession('/fewer-permission-prompts');
-    case 'schedule': return launchInSession('/schedule');
+    case 'goal': return launchInSession('/goal', { name: 'goal', icon: 'target', color: 'terminal.ansiBlue' });
+    case 'fewerperms': return launchInSession('/fewer-permission-prompts', { name: 'permissions', icon: 'shield', color: 'terminal.ansiBlue' });
+    case 'schedule': return launchInSession('/schedule', { name: 'schedule', icon: 'clock', color: 'terminal.ansiBlue' });
     case 'autoupdate': {
       const choice = await vscode.window.showQuickPick(
         [
