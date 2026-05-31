@@ -39,4 +39,4 @@ Configure the framework location with **`aiosGlass.frameworkPath`** (default `~/
 
 ## License
 
-MIT © The-AIOS
+GPL-2.0-or-later © The AIOS contributors — same license as the [AIOS framework](https://github.com/The-AIOS/aios).

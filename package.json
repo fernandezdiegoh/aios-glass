@@ -4,7 +4,7 @@
   "description": "A friendly glass layer over the AIOS — run rituals, browse agents, manage spaces, all from inside Antigravity. Glass, not engine.",
   "version": "0.1.0",
   "publisher": "the-aios",
-  "license": "MIT",
+  "license": "GPL-2.0-or-later",
   "repository": {
     "type": "git",
     "url": "https://github.com/The-AIOS/aios-glass.git"
