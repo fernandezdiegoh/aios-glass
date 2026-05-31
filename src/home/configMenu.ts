@@ -73,10 +73,9 @@ export async function openConfigMenu(): Promise<void> {
         highlightedForeground: '#ff5d4d',
         node: { note: '#9a9ab0', placeholder: '#3a3750', tag: '#00d4ff', focused: '#ff5d4d' }
       }, vscode.ConfigurationTarget.Global);
-      await cfg.update('foam.orphans.exclude', true, vscode.ConfigurationTarget.Global);
       await cfg.update('foam.graph.titleMaxLength', 24, vscode.ConfigurationTarget.Global);
       await vscode.commands.executeCommand('foam-vscode.show-graph');
-      void vscode.window.showInformationMessage('AIOS Glass: graph tidied — dark AIOS style + orphans hidden.');
+      void vscode.window.showInformationMessage('AIOS Glass: graph styled (dark AIOS). Tip: uncheck "Show orphans" in the graph to hide disconnected notes.');
       return;
     }
     case 'autoupdate': {
