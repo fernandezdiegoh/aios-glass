@@ -256,7 +256,9 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   .nudge:hover{background:color-mix(in srgb, var(--accent) 22%, var(--surface-1))}
   .quota{display:block; width:100%; text-align:left; background:color-mix(in srgb, #f5a623 16%, var(--surface-1)); border:1px solid color-mix(in srgb, #f5a623 55%, var(--line)); color:var(--ink); border-radius:10px; padding:9px 12px; font-size:13px; cursor:pointer; margin-bottom:10px; font-family:var(--font)}
   .quota:hover{background:color-mix(in srgb, #f5a623 26%, var(--surface-1))}
-  .quotabar{height:4px; width:100%; background:var(--surface-2); border-radius:3px; overflow:hidden; margin:2px 0 9px; cursor:default}
+  .quotarow{display:flex; align-items:center; gap:8px; margin:2px 0 9px}
+  .quotarow .k{flex:0 0 auto; color:var(--subtle); font-size:11px; font-family:var(--mono)}
+  .quotabar{height:4px; flex:1; background:var(--surface-2); border-radius:3px; overflow:hidden; cursor:default}
   .quotabar .qfill{height:100%; width:0; border-radius:3px; transition:width .3s ease, background .3s ease; background:#3ec77a}
   .quotabar.yellow .qfill{background:#e8c44a}
   .quotabar.orange .qfill{background:#f5a623}
@@ -386,7 +388,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
 
       <section class="card">
         <p class="ctitle">Sessions Running</p>
-        <div class="quotabar" id="quotaLine" style="display:none"><div class="qfill" id="quotaFill"></div></div>
+        <div class="quotarow" id="quotaLine" style="display:none"><div class="quotabar" id="quotaBar"><div class="qfill" id="quotaFill"></div></div><span class="k">5h usage</span></div>
         <button class="quota" id="quotaWarn" style="display:none" title="Swap to your other account — silent, in-place (statusline shows it)"></button>
         <button class="btn" id="toggleRunning" title="Show / hide your live Claude sessions"><span id="runCaret">▾</span> Running <span class="val" id="vRunning">0</span></button>
         <div class="runlist" id="runningList"></div>
@@ -599,9 +601,9 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       if (q.has) {
         const f = q.fiveHour || 0, s = q.sevenDay || 0;
         const lvl = (f >= 95 || s >= 99) ? 'red' : f >= 90 ? 'orange' : f >= 85 ? 'yellow' : 'green';
-        qline.className = 'quotabar ' + lvl;
-        qline.title = '5h ' + f + '% · 7d ' + s + '% — Anthropic rate-limit usage';
+        document.getElementById('quotaBar').className = 'quotabar ' + lvl;
         document.getElementById('quotaFill').style.width = Math.min(100, f) + '%';
+        qline.title = '5h ' + f + '% · 7d ' + s + '% — Anthropic rate-limit usage';
         qline.style.display = '';
       } else { qline.style.display = 'none'; }
       const qw = document.getElementById('quotaWarn');
