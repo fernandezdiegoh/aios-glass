@@ -73,11 +73,11 @@ export function recentOutputs(limit = 6): OutputFile[] {
   };
   walk(root, '', 0);
   // Two-stage: recency picks WHICH files (the actually-recent outputs), then we
-  // display that set ALPHABETICALLY (stable, scannable — not in mtime order).
+  // display that set reverse-ALPHABETICALLY (Z→A — stable, scannable, not mtime order).
   return out
     .sort((a, b) => b.mtime - a.mtime)
     .slice(0, limit)
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => b.name.localeCompare(a.name));
 }
 
 function todayLocalIso(): string {

@@ -65,10 +65,10 @@ export function recentReports(limit = 5): ReportFile[] {
   };
   walk(dir, 0);
   // Two-stage (matches recentOutputs): recency picks WHICH reports, then display
-  // that set ALPHABETICALLY (stable, scannable — not in mtime order).
+  // that set reverse-ALPHABETICALLY (Z→A — stable, scannable, not mtime order).
   return out
     .sort((a, b) => b.mtime - a.mtime)
     .slice(0, limit)
-    .sort((a, b) => a.name.localeCompare(b.name))
+    .sort((a, b) => b.name.localeCompare(a.name))
     .map((o) => ({ name: o.name, path: o.path }));
 }
