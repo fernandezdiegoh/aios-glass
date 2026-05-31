@@ -9,6 +9,7 @@ import { discoverSkills } from '../capabilities/capabilities';
 import { discoverCommands } from '../aios/commands';
 import { countAgentSuggestions } from '../tasks/goWithAgents';
 import { recentLearnings, closeLoopNeeded, observedDirPath, recentOutputs } from '../insights/insights';
+import { recentReports } from '../tasks/reports';
 import { readCompanies, readCollabSpaces, readFrameworkStatus, checkForUpdates } from '../spaces/spaces';
 import { currentTerminalMode, rateLimit, nextAccount, anthropicAccounts } from './config';
 
@@ -169,7 +170,8 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       goAgents: countAgentSuggestions(),
       learnings: recentLearnings(4).map((l) => ({ title: l.title, date: l.date, source: l.source, file: l.file, line: l.line })),
       closeLoop: closeLoopNeeded(),
-      outputs: recentOutputs(6).map((o) => ({ name: o.name, group: o.group, path: o.path }))
+      outputs: recentOutputs(6).map((o) => ({ name: o.name, group: o.group, path: o.path })),
+      reports: recentReports(5).map((r) => ({ name: r.name, path: r.path }))
     });
   }
 
@@ -424,6 +426,13 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         <div class="learnlist" id="outputList"></div>
         <p class="muted" id="outputHint">Click to read · ⌘-click for source.</p>
       </section>
+
+      <section class="card">
+        <p class="ctitle">Reports</p>
+        <button class="btn" id="genReport" title="Generate a report — pick type (role / weekly / status / custom) + period">Generate a report <span class="k">type · period</span></button>
+        <div class="learnlist" id="reportList"></div>
+        <p class="muted" id="reportHint" style="display:none">Click to read · ⌘-click for source.</p>
+      </section>
     </div>
   </div>
 
@@ -478,6 +487,11 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     if (it && it.getAttribute('data-file')) run('aios.openLearning', it.getAttribute('data-file'), Number(it.getAttribute('data-line')) || 0);
   });
   document.getElementById('outputList').addEventListener('click', (ev) => {
+    const it = ev.target.closest('.learnitem');
+    if (it && it.getAttribute('data-path')) run('aios.openOutput', it.getAttribute('data-path'), ev.metaKey || ev.ctrlKey);
+  });
+  document.getElementById('genReport').addEventListener('click', () => run('aios.reports'));
+  document.getElementById('reportList').addEventListener('click', (ev) => {
     const it = ev.target.closest('.learnitem');
     if (it && it.getAttribute('data-path')) run('aios.openOutput', it.getAttribute('data-path'), ev.metaKey || ev.ctrlKey);
   });
@@ -571,6 +585,12 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         return '<div class="learnitem" data-path="' + (o.path||'') + '" title="' + (o.group||'') + ' — click to read · ⌘-click for source"><span class="lsrc">' + (o.group||'') + '</span><span class="ltitle">' + nm + '</span></div>';
       }).join('');
       document.getElementById('outputHint').style.display = outs.length ? '' : 'none';
+      const reps = msg.reports || [];
+      document.getElementById('reportList').innerHTML = reps.map((r) => {
+        const nm = (r.name || '').replace(/</g,'&lt;');
+        return '<div class="learnitem" data-path="' + (r.path||'') + '" title="report — click to read · ⌘-click for source"><span class="lsrc">report</span><span class="ltitle">' + nm + '</span></div>';
+      }).join('');
+      document.getElementById('reportHint').style.display = reps.length ? '' : 'none';
     } else if (msg.type === 'running'){
       const raw = msg.running || [];
       // Self-clean: once the registry no longer lists a killed pid, stop filtering it.

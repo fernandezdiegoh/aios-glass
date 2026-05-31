@@ -3,6 +3,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { runRitual, launchAios, runRitualPicker, launchResume, launchKill, revealAgentTerminal, disposeAgentTerminal, launchPrimary, launchSpawn, launchAccountSwap } from './rituals/runner';
 import { runFrequentTask, openFrequentMenu, initFrequentTasks } from './tasks/frequent';
+import { runReports } from './tasks/reports';
 import { goWithAgents } from './tasks/goWithAgents';
 import { primaryName, contextDir, ContextKind } from './home/vault';
 import { AiosCommand, resolveCommandsDir } from './aios/commands';
@@ -108,6 +109,9 @@ export function activate(context: vscode.ExtensionContext): void {
 
     vscode.commands.registerCommand('aios.launchPrimary', () => launchPrimary(primaryName())),
     vscode.commands.registerCommand('aios.resume', () => launchResume()),
+
+    // Reports: pick type + period → generate.
+    vscode.commands.registerCommand('aios.reports', () => runReports()),
 
     // Frequent tasks (intent-first): the editable menu, + direct run by id.
     vscode.commands.registerCommand('aios.frequentMenu', () => openFrequentMenu()),
