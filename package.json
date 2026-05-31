@@ -99,6 +99,11 @@
         "icon": "$(add)"
       },
       {
+        "command": "aios.showGraph",
+        "title": "AIOS: Open Vault Graph",
+        "icon": "$(type-hierarchy)"
+      },
+      {
         "command": "aios.runRitual",
         "title": "AIOS: Run Ritual"
       },
@@ -159,6 +164,11 @@
         }
       ],
       "view/title": [
+        {
+          "command": "aios.showGraph",
+          "when": "view == aios.home",
+          "group": "navigation@0"
+        },
         {
           "command": "aios.createCustom",
           "when": "view == aios.home",
