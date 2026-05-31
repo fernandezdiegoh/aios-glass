@@ -104,6 +104,11 @@
         "icon": "$(type-hierarchy)"
       },
       {
+        "command": "aios.cheatsheet",
+        "title": "AIOS: Cheatsheet",
+        "icon": "$(question)"
+      },
+      {
         "command": "aios.runRitual",
         "title": "AIOS: Run Ritual"
       },
@@ -178,6 +183,11 @@
           "command": "aios.openConfigMenu",
           "when": "view == aios.home",
           "group": "navigation@2"
+        },
+        {
+          "command": "aios.cheatsheet",
+          "when": "view == aios.home",
+          "group": "navigation@3"
         }
       ]
     },

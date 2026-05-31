@@ -235,9 +235,6 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   .card.collapsed .ctitle{margin-bottom:0}
   .card.collapsed > :not(.ctitle){display:none}
   .ctitle .sub{text-transform:none; letter-spacing:0; font-weight:400; font-size:12px; color:var(--subtle); font-style:italic}
-  /* Cheatsheet (?) reads as less relevant than the onboarding guide. */
-  #help{opacity:.5}
-  #help:hover{opacity:1}
   .btn{display:block; width:100%; text-align:left; background:var(--surface-2); color:var(--ink);
     border:1px solid var(--line); border-radius:10px; padding:12px 14px; font-size:14px; cursor:pointer;
     transition:border-color .15s, background .15s; margin-bottom:10px; font-family:var(--font)}
@@ -338,9 +335,6 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       </button>
       <button class="cog" id="onboard" title="New here? Get oriented with the AIOS guide">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.4v1.6"/><circle cx="12" cy="2.7" r="0.7" fill="currentColor" stroke="none"/><rect x="4.5" y="5.5" width="15" height="12" rx="3.2"/><circle cx="9.2" cy="11.2" r="1" fill="currentColor" stroke="none"/><circle cx="14.8" cy="11.2" r="1" fill="currentColor" stroke="none"/><path d="M9.4 14.2a3 3 0 0 0 5.2 0"/></svg>
-      </button>
-      <button class="cog" id="help" title="Cheatsheet">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.8 2.8 0 0 1 5.4 1c0 1.9-2.6 2.2-2.6 3.8"/><circle cx="12" cy="17.2" r="0.6" fill="currentColor" stroke="none"/></svg>
       </button>
     </div>
   </header>
@@ -503,7 +497,6 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   }
 
   document.getElementById('launchPrimary').addEventListener('click', () => run('aios.launchPrimary'));
-  document.getElementById('help').addEventListener('click', () => run('aios.openDoc', 'cheatsheet'));
   document.getElementById('spawnWorker').addEventListener('click', () => run('aios.spawnWorker'));
   document.getElementById('resume').addEventListener('click', () => run('aios.resume'));
   document.getElementById('cmdPicker').addEventListener('click', () => run('aios.runRitualPicker'));

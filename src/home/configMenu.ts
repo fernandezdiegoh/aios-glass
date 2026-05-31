@@ -18,6 +18,7 @@ export async function openConfigMenu(): Promise<void> {
     { label: '$(shield) Permission mode', description: currentMode(), id: 'mode' },
     { label: '$(terminal) Terminal mode', description: currentTerminalMode(), id: 'terminal' },
     { label: '$(sync) Automatic updates', description: automaticUpdates() ? 'on' : 'off', id: 'autoupdate' },
+    { label: '$(symbol-color) Tidy the graph', description: 'dark style + hide orphans', id: 'tidygraph' },
     { label: '$(broadcast) Remote control', description: remoteControlOn() ? 'on' : 'off', id: 'remote' },
     { label: '', kind: vscode.QuickPickItemKind.Separator },
     { label: '$(target) Set a session goal', description: '/goal', id: 'goal' },
@@ -65,6 +66,19 @@ export async function openConfigMenu(): Promise<void> {
     case 'goal': return launchInSession('/goal', { name: 'goal', icon: 'target', color: 'terminal.ansiBlue' });
     case 'fewerperms': return launchInSession('/fewer-permission-prompts', { name: 'permissions', icon: 'shield', color: 'terminal.ansiBlue' });
     case 'schedule': return launchInSession('/schedule', { name: 'schedule', icon: 'clock', color: 'terminal.ansiBlue' });
+    case 'tidygraph': {
+      const cfg = vscode.workspace.getConfiguration();
+      await cfg.update('foam.graph.style', {
+        background: '#0a0915', fontSize: 11, lineColor: '#2b2740', lineWidth: 0.3, particleWidth: 0.0,
+        highlightedForeground: '#ff5d4d',
+        node: { note: '#9a9ab0', placeholder: '#3a3750', tag: '#00d4ff', focused: '#ff5d4d' }
+      }, vscode.ConfigurationTarget.Global);
+      await cfg.update('foam.orphans.exclude', true, vscode.ConfigurationTarget.Global);
+      await cfg.update('foam.graph.titleMaxLength', 24, vscode.ConfigurationTarget.Global);
+      await vscode.commands.executeCommand('foam-vscode.show-graph');
+      void vscode.window.showInformationMessage('AIOS Glass: graph tidied — dark AIOS style + orphans hidden.');
+      return;
+    }
     case 'autoupdate': {
       const choice = await vscode.window.showQuickPick(
         [

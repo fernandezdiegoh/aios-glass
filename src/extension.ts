@@ -68,6 +68,8 @@ export function activate(context: vscode.ExtensionContext): void {
       }
     }),
     vscode.commands.registerCommand('aios.openSource', () => vscode.commands.executeCommand('markdown.showSource')),
+    // Cheatsheet — title-bar entry (no-arg wrapper around openDoc).
+    vscode.commands.registerCommand('aios.cheatsheet', () => vscode.commands.executeCommand('aios.openDoc', 'cheatsheet')),
     vscode.commands.registerCommand('aios.browseContext', async (kind: ContextKind) => {
       const dir = contextDir(kind);
       if (!dir) return;
