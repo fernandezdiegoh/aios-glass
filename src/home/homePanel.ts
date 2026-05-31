@@ -143,9 +143,11 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     const QUOTA_SWAP_ALWAYS = true;
     const rl = rateLimit();
     const multi = anthropicAccounts().length > 1;
+    // 5h is the binding constraint; 7d only escalates at the extreme (≥99).
+    const showSwap = !!rl && multi && (QUOTA_SWAP_ALWAYS || rl.fiveHourPct >= 95 || rl.sevenDayPct >= 99);
     const quota = rl
-      ? { has: true, max: rl.max, fiveHour: rl.fiveHourPct, sevenDay: rl.sevenDayPct, showSwap: multi && (QUOTA_SWAP_ALWAYS || rl.max >= 95), to: multi ? nextAccount() : '' }
-      : { has: false, max: 0, fiveHour: 0, sevenDay: 0, showSwap: false, to: '' };
+      ? { has: true, fiveHour: rl.fiveHourPct, sevenDay: rl.sevenDayPct, showSwap, to: multi ? nextAccount() : '' }
+      : { has: false, fiveHour: 0, sevenDay: 0, showSwap: false, to: '' };
     this.post({ type: 'running', running: running.map((a) => ({ name: a.name, pid: a.pid, status: a.status })), quota });
   }
 
@@ -254,14 +256,11 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   .nudge:hover{background:color-mix(in srgb, var(--accent) 22%, var(--surface-1))}
   .quota{display:block; width:100%; text-align:left; background:color-mix(in srgb, #f5a623 16%, var(--surface-1)); border:1px solid color-mix(in srgb, #f5a623 55%, var(--line)); color:var(--ink); border-radius:10px; padding:9px 12px; font-size:13px; cursor:pointer; margin-bottom:10px; font-family:var(--font)}
   .quota:hover{background:color-mix(in srgb, #f5a623 26%, var(--surface-1))}
-  .quotaline{display:flex; align-items:center; gap:7px; font-size:12px; color:var(--subtle); padding:3px 2px 6px}
-  .quotaline b{color:var(--ink); font-weight:600}
-  .quotaline .qdot{width:8px; height:8px; border-radius:50%; flex:0 0 auto; background:var(--subtle)}
-  .quotaline.green .qdot{background:#3ec77a}
-  .quotaline.yellow .qdot{background:#e8c44a}
-  .quotaline.orange .qdot{background:#f5a623}
-  .quotaline.red .qdot{background:#f5564a; box-shadow:0 0 0 2px color-mix(in srgb,#f5564a 24%,transparent)}
-  .quotaline.red b{color:#f5564a}
+  .quotabar{height:4px; width:100%; background:var(--surface-2); border-radius:3px; overflow:hidden; margin:2px 0 9px; cursor:default}
+  .quotabar .qfill{height:100%; width:0; border-radius:3px; transition:width .3s ease, background .3s ease; background:#3ec77a}
+  .quotabar.yellow .qfill{background:#e8c44a}
+  .quotabar.orange .qfill{background:#f5a623}
+  .quotabar.red .qfill{background:#f5564a}
   .learnlist{display:flex; flex-direction:column; gap:5px}
   .learnitem{display:flex; align-items:baseline; gap:7px; font-size:12.5px; cursor:pointer; padding:3px 5px; border-radius:6px}
   .learnitem:hover{background:var(--surface-2)}
@@ -387,7 +386,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
 
       <section class="card">
         <p class="ctitle">Sessions Running</p>
-        <div class="quotaline" id="quotaLine" style="display:none" title="Anthropic rate-limit usage (5h / 7d). Green → red as you approach the cap."></div>
+        <div class="quotabar" id="quotaLine" style="display:none"><div class="qfill" id="quotaFill"></div></div>
         <button class="quota" id="quotaWarn" style="display:none" title="Swap to your other account — silent, in-place (statusline shows it)"></button>
         <button class="btn" id="toggleRunning" title="Show / hide your live Claude sessions"><span id="runCaret">▾</span> Running <span class="val" id="vRunning">0</span></button>
         <div class="runlist" id="runningList"></div>
@@ -598,9 +597,11 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       const q = msg.quota || {};
       const qline = document.getElementById('quotaLine');
       if (q.has) {
-        const lvl = q.max >= 95 ? 'red' : q.max >= 90 ? 'orange' : q.max >= 85 ? 'yellow' : 'green';
-        qline.className = 'quotaline ' + lvl;
-        qline.innerHTML = '<span class="qdot"></span>Usage <b>' + q.max + '%</b> <span class="k">· 5h ' + q.fiveHour + '% · 7d ' + q.sevenDay + '%</span>';
+        const f = q.fiveHour || 0, s = q.sevenDay || 0;
+        const lvl = (f >= 95 || s >= 99) ? 'red' : f >= 90 ? 'orange' : f >= 85 ? 'yellow' : 'green';
+        qline.className = 'quotabar ' + lvl;
+        qline.title = '5h ' + f + '% · 7d ' + s + '% — Anthropic rate-limit usage';
+        document.getElementById('quotaFill').style.width = Math.min(100, f) + '%';
         qline.style.display = '';
       } else { qline.style.display = 'none'; }
       const qw = document.getElementById('quotaWarn');
