@@ -136,12 +136,16 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
 
   private async refreshRunning(): Promise<void> {
     const running = await listRunningAgents();
-    // Quota nudge: only when 2+ accounts AND usage ≥95% (heads-up before the
-    // autopilot hard-rotates at 98%). Read live each poll (cache updates ~per turn).
+    // Usage line (green→red) + swap button. Read live each 2s poll (the cache
+    // updates ~per statusline turn). The swap is offered only with 2+ accounts.
+    // TESTING: QUOTA_SWAP_ALWAYS forces the button visible to tune the UX —
+    // flip to false to gate it on ≥95% (the real behavior).
+    const QUOTA_SWAP_ALWAYS = true;
     const rl = rateLimit();
-    const quota = (anthropicAccounts().length > 1 && rl && rl.max >= 95)
-      ? { show: true, pct: rl.max, to: nextAccount() }
-      : { show: false, pct: 0, to: '' };
+    const multi = anthropicAccounts().length > 1;
+    const quota = rl
+      ? { has: true, max: rl.max, fiveHour: rl.fiveHourPct, sevenDay: rl.sevenDayPct, showSwap: multi && (QUOTA_SWAP_ALWAYS || rl.max >= 95), to: multi ? nextAccount() : '' }
+      : { has: false, max: 0, fiveHour: 0, sevenDay: 0, showSwap: false, to: '' };
     this.post({ type: 'running', running: running.map((a) => ({ name: a.name, pid: a.pid, status: a.status })), quota });
   }
 
@@ -250,6 +254,14 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   .nudge:hover{background:color-mix(in srgb, var(--accent) 22%, var(--surface-1))}
   .quota{display:block; width:100%; text-align:left; background:color-mix(in srgb, #f5a623 16%, var(--surface-1)); border:1px solid color-mix(in srgb, #f5a623 55%, var(--line)); color:var(--ink); border-radius:10px; padding:9px 12px; font-size:13px; cursor:pointer; margin-bottom:10px; font-family:var(--font)}
   .quota:hover{background:color-mix(in srgb, #f5a623 26%, var(--surface-1))}
+  .quotaline{display:flex; align-items:center; gap:7px; font-size:12px; color:var(--subtle); padding:3px 2px 6px}
+  .quotaline b{color:var(--ink); font-weight:600}
+  .quotaline .qdot{width:8px; height:8px; border-radius:50%; flex:0 0 auto; background:var(--subtle)}
+  .quotaline.green .qdot{background:#3ec77a}
+  .quotaline.yellow .qdot{background:#e8c44a}
+  .quotaline.orange .qdot{background:#f5a623}
+  .quotaline.red .qdot{background:#f5564a; box-shadow:0 0 0 2px color-mix(in srgb,#f5564a 24%,transparent)}
+  .quotaline.red b{color:#f5564a}
   .learnlist{display:flex; flex-direction:column; gap:5px}
   .learnitem{display:flex; align-items:baseline; gap:7px; font-size:12.5px; cursor:pointer; padding:3px 5px; border-radius:6px}
   .learnitem:hover{background:var(--surface-2)}
@@ -375,7 +387,8 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
 
       <section class="card">
         <p class="ctitle">Sessions Running</p>
-        <button class="quota" id="quotaWarn" style="display:none" title="Quota near cap — swap to your other account (silent, in-place)"></button>
+        <div class="quotaline" id="quotaLine" style="display:none" title="Anthropic rate-limit usage (5h / 7d). Green → red as you approach the cap."></div>
+        <button class="quota" id="quotaWarn" style="display:none" title="Swap to your other account — silent, in-place (statusline shows it)"></button>
         <button class="btn" id="toggleRunning" title="Show / hide your live Claude sessions"><span id="runCaret">▾</span> Running <span class="val" id="vRunning">0</span></button>
         <div class="runlist" id="runningList"></div>
         <p class="muted" id="runHint">Click a session to reveal · trash to kill.</p>
@@ -583,9 +596,16 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
       }
       applyRunOpen();
       const q = msg.quota || {};
+      const qline = document.getElementById('quotaLine');
+      if (q.has) {
+        const lvl = q.max >= 95 ? 'red' : q.max >= 90 ? 'orange' : q.max >= 85 ? 'yellow' : 'green';
+        qline.className = 'quotaline ' + lvl;
+        qline.innerHTML = '<span class="qdot"></span>Usage <b>' + q.max + '%</b> <span class="k">· 5h ' + q.fiveHour + '% · 7d ' + q.sevenDay + '%</span>';
+        qline.style.display = '';
+      } else { qline.style.display = 'none'; }
       const qw = document.getElementById('quotaWarn');
-      if (q.show && q.to) {
-        qw.textContent = '⚠️ Quota ' + q.pct + '% — swap to ' + (q.to.split('@')[0]);
+      if (q.showSwap && q.to) {
+        qw.textContent = '↔ Swap to ' + (q.to.split('@')[0]);
         qw.setAttribute('data-to', q.to);
         qw.style.display = '';
       } else { qw.style.display = 'none'; }
