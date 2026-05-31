@@ -54,6 +54,25 @@ export async function setAutomaticUpdates(on: boolean): Promise<void> {
   fs.writeFileSync(p, md);
 }
 
+/** Rate-limit usage from the statusline cache (~/.claude/rate-limit-cache.json). */
+export interface RateLimit { email: string; fiveHourPct: number; sevenDayPct: number; max: number; }
+export function rateLimit(): RateLimit | undefined {
+  try {
+    const d = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.claude', 'rate-limit-cache.json'), 'utf8'));
+    const f = Number(d.five_hour_pct) || 0;
+    const s = Number(d.seven_day_pct) || 0;
+    return { email: d.email || '', fiveHourPct: f, sevenDayPct: s, max: Math.max(f, s) };
+  } catch { return undefined; }
+}
+
+/** Next account to rotate to (round-robin after the current); '' if <2 accounts. */
+export function nextAccount(): string {
+  const accts = anthropicAccounts();
+  if (accts.length < 2) return '';
+  const i = accts.indexOf(currentAnthropicAccount());
+  return accts[(i + 1) % accts.length] || accts[0];
+}
+
 /** Accounts listed in USER.md → "## Anthropic accounts" (numbered `email` rows). */
 export function anthropicAccounts(): string[] {
   const root = frameworkRoot();

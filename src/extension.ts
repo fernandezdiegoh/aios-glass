@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
-import { runRitual, launchAios, runRitualPicker, launchResume, launchKill, revealAgentTerminal, disposeAgentTerminal, launchPrimary, launchSpawn } from './rituals/runner';
+import { runRitual, launchAios, runRitualPicker, launchResume, launchKill, revealAgentTerminal, disposeAgentTerminal, launchPrimary, launchSpawn, launchAccountSwap } from './rituals/runner';
 import { runFrequentTask, openFrequentMenu, initFrequentTasks } from './tasks/frequent';
 import { goWithAgents } from './tasks/goWithAgents';
 import { primaryName, contextDir, ContextKind } from './home/vault';
@@ -115,6 +115,11 @@ export function activate(context: vscode.ExtensionContext): void {
 
     // Friendly onboarding companion — spawn the onboarding-aios guide agent.
     vscode.commands.registerCommand('aios.onboarding', () => launchSpawn('onboarding-aios')),
+
+    // One-click account swap (from the quota nudge in Sessions Running).
+    vscode.commands.registerCommand('aios.swapTo', (email?: string) => {
+      if (typeof email === 'string' && email) return launchAccountSwap(email);
+    }),
 
     // Spawn the agents the latest daily note suggests under "Agents can handle".
     vscode.commands.registerCommand('aios.goWithAgents', () => goWithAgents()),

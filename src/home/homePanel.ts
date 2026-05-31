@@ -10,7 +10,7 @@ import { discoverCommands } from '../aios/commands';
 import { countAgentSuggestions } from '../tasks/goWithAgents';
 import { recentLearnings, closeLoopNeeded, observedDirPath, recentOutputs } from '../insights/insights';
 import { readCompanies, readCollabSpaces, readFrameworkStatus, checkForUpdates } from '../spaces/spaces';
-import { currentTerminalMode } from './config';
+import { currentTerminalMode, rateLimit, nextAccount, anthropicAccounts } from './config';
 
 /**
  * The AIOS Home dashboard — a branded webview VIEW that docks in a sidebar.
@@ -136,7 +136,13 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
 
   private async refreshRunning(): Promise<void> {
     const running = await listRunningAgents();
-    this.post({ type: 'running', running: running.map((a) => ({ name: a.name, pid: a.pid, status: a.status })) });
+    // Quota nudge: only when 2+ accounts AND usage ≥95% (heads-up before the
+    // autopilot hard-rotates at 98%). Read live each poll (cache updates ~per turn).
+    const rl = rateLimit();
+    const quota = (anthropicAccounts().length > 1 && rl && rl.max >= 95)
+      ? { show: true, pct: rl.max, to: nextAccount() }
+      : { show: false, pct: 0, to: '' };
+    this.post({ type: 'running', running: running.map((a) => ({ name: a.name, pid: a.pid, status: a.status })), quota });
   }
 
   private postState(): void {
@@ -242,6 +248,8 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
   .cog.active{color:var(--accent)}
   .nudge{display:block; width:100%; text-align:left; background:color-mix(in srgb, var(--accent) 14%, var(--surface-1)); border:1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); color:var(--ink); border-radius:12px; padding:11px 14px; font-size:13.5px; cursor:pointer; margin-bottom:16px; font-family:var(--font)}
   .nudge:hover{background:color-mix(in srgb, var(--accent) 22%, var(--surface-1))}
+  .quota{display:block; width:100%; text-align:left; background:color-mix(in srgb, #f5a623 16%, var(--surface-1)); border:1px solid color-mix(in srgb, #f5a623 55%, var(--line)); color:var(--ink); border-radius:10px; padding:9px 12px; font-size:13px; cursor:pointer; margin-bottom:10px; font-family:var(--font)}
+  .quota:hover{background:color-mix(in srgb, #f5a623 26%, var(--surface-1))}
   .learnlist{display:flex; flex-direction:column; gap:5px}
   .learnitem{display:flex; align-items:baseline; gap:7px; font-size:12.5px; cursor:pointer; padding:3px 5px; border-radius:6px}
   .learnitem:hover{background:var(--surface-2)}
@@ -367,6 +375,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
 
       <section class="card">
         <p class="ctitle">Sessions Running</p>
+        <button class="quota" id="quotaWarn" style="display:none" title="Quota near cap — swap to your other account (silent, in-place)"></button>
         <button class="btn" id="toggleRunning" title="Show / hide your live Claude sessions"><span id="runCaret">▾</span> Running <span class="val" id="vRunning">0</span></button>
         <div class="runlist" id="runningList"></div>
         <p class="muted" id="runHint">Click a session to reveal · trash to kill.</p>
@@ -493,6 +502,7 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
     document.getElementById('runCaret').textContent = runOpen ? '▾' : '▸';
   }
   document.getElementById('toggleRunning').addEventListener('click', () => { runOpen = !runOpen; applyRunOpen(); });
+  document.getElementById('quotaWarn').addEventListener('click', () => { const to = document.getElementById('quotaWarn').getAttribute('data-to'); if (to) run('aios.swapTo', to); });
   document.getElementById('browseAgents').addEventListener('click', () => run('aios.spawnAgent'));
   document.getElementById('skillsPicker').addEventListener('click', () => run('aios.skillsPicker'));
   document.getElementById('companyAction').addEventListener('click', () => run('aios.companyAction'));
@@ -572,6 +582,13 @@ export class HomeViewProvider implements vscode.WebviewViewProvider {
         }).join('');
       }
       applyRunOpen();
+      const q = msg.quota || {};
+      const qw = document.getElementById('quotaWarn');
+      if (q.show && q.to) {
+        qw.textContent = '⚠️ Quota ' + q.pct + '% — swap to ' + (q.to.split('@')[0]);
+        qw.setAttribute('data-to', q.to);
+        qw.style.display = '';
+      } else { qw.style.display = 'none'; }
     } else if (msg.type === 'updateStatus'){
       const b = document.getElementById('updBadge');
       const fw = (msg.framework && msg.framework.hash) ? (' · ' + msg.framework.hash) : '';
