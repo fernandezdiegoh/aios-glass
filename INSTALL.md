@@ -2,7 +2,7 @@
 
 A graphical "glass layer" over the AIOS — run rituals, launch agents, browse skills/commands, manage spaces, and watch your second brain compound, all from inside the IDE. **Glass, not engine:** it surfaces and triggers your existing AIOS; it reimplements nothing.
 
-This is an internal `.vsix` build (not yet on the marketplace), so you install it by hand. Five minutes.
+Glass is published on the **[Open VSX Registry](https://open-vsx.org/extension/the-aios/aios-glass)**, so in an Open VSX–backed editor (Antigravity, VSCodium, Cursor, Windsurf) you install it straight from the Extensions view — two minutes, and it auto-updates from then on. A `.vsix` sideload is the fallback. Stock Microsoft VS Code uses its own marketplace, where Glass is **not** published — sideload the `.vsix` there.
 
 ---
 
@@ -17,9 +17,11 @@ This is an internal `.vsix` build (not yet on the marketplace), so you install i
 
 ## Install
 
-> **Preferred (once on Open VSX):** open the Extensions view → search **"AIOS Glass"** → **Install**. This pulls it from the marketplace, **auto-installs Foam** (the dependency), and **keeps you on auto-update** — every future release lands on its own. If it's there, use this and skip the `.vsix` steps below.
+> **Preferred — from Open VSX (auto-updates):** open the Extensions view → search **"AIOS Glass"** → **Install**. This pulls it from the registry, **auto-installs Foam** (the dependency), and **keeps you on auto-update** — every future release lands on its own. Use this on any Open VSX–backed editor and skip the `.vsix` steps below.
+>
+> CLI equivalent: `<editor-cli> --install-extension the-aios.aios-glass` (e.g. `~/.antigravity-ide/antigravity-ide/bin/agy-ide --install-extension the-aios.aios-glass`).
 
-**`.vsix` sideload (offline / pre-marketplace fallback):** download `aios-glass-<version>.vsix` from the latest [GitHub Release](https://github.com/The-AIOS/aios-glass/releases).
+**`.vsix` sideload (offline / stock VS Code fallback):** download `aios-glass-<version>.vsix` from the latest [GitHub Release](https://github.com/The-AIOS/aios-glass/releases).
 
 **Option A — UI (easiest)**
 1. Open the Extensions view (`⌘⇧X` / `Ctrl+Shift+X`).
@@ -42,7 +44,7 @@ Then reload the window.
 
 1. Open the command palette (`⌘⇧P`) → **AIOS Glass: Open Home** (or click the AIOS mark in the activity/secondary side bar).
 2. Dock it where you like — it works well in the secondary side bar (drag the view there, or *View: Move View*).
-3. You should see your **Daily Ritual** card, **Calendar**, **Quick** actions, **Sessions Running**, **Workspaces**, and the context cards. The header has: framework-update status, a **palette** icon (compact view), an **onboarding** guide, and the **?** cheatsheet.
+3. You should see your **Daily Ritual** card, **Calendar**, **Quick** actions, **Sessions Running**, **Workspaces**, and the context cards. The panel header carries the framework-update badge, a **density/compact** toggle, and the **onboarding** guide; the view's **title bar** (top-right) carries the **graph**, **＋ new custom**, **cog (config)**, and **? cheatsheet** actions.
 
 If the cards are empty, Glass can't find your vault — see Configuration.
 
